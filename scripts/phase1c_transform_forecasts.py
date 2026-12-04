@@ -5,8 +5,8 @@ suitable for gridfm-datakit AC-OPF evaluation.
 Usage:
     python scripts/transform_forecasts.py \
         --case 118 \
-        --input-parquet phase1_baseline/case118_ieee_horizon1.parquet \
-        --out-dir exp1/data/precomputed_profiles/case118_ieee_horizon1
+        --input-parquet forecasting/case118_ieee_horizon1.parquet \
+        --out-dir eval/data/precomputed_profiles/case118_ieee_horizon1
 
 This script derives the reactive power (Q) based on the specific load buses' P/Q
 ratio in the matpower case, and creates a separate CSV for each forecasting model

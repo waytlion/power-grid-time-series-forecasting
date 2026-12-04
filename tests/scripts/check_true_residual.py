@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 repo_root = Path("/home/tibo990i/Thesis_Repo")
-sys.path.insert(0, str(repo_root / "exp1" / "generate_metrics"))
+sys.path.insert(0, str(repo_root / "eval" / "generate_metrics"))
 
 from loaders import load_datakit_bus, load_datakit_branch
 from metrics import compute_algebraic_power_residuals

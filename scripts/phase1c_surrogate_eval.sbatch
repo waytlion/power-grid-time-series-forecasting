@@ -28,7 +28,7 @@ LOG_DIR="/data/horse/ws/tibo990i-thesis_data/mlruns"          # MLflow store (su
 GROUND_TRUTH_DIR="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1a/data_out/${CASE}/raw"
 EVAL_BASE="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1c/eval_sets/${CASE}"   # converter output (converting into format, needed for the surrogate)
 # Per-horizon forecast parquet (phase1b output). Adjust the pattern to your files.
-FORECAST_PARQUET() { echo "${FORECAST_DIR:-$THESIS_DIR/phase1_baseline/output/2019-2021}/${CASE}_horizon${1}.parquet"; }  # env FORECAST_DIR: e.g. xgb_tot parquets
+FORECAST_PARQUET() { echo "${FORECAST_DIR:-$THESIS_DIR/forecasting/output/2019-2021}/${CASE}_horizon${1}.parquet"; }  # env FORECAST_DIR: e.g. xgb_tot parquets
 EXP_NAME="2-step-surrogate-eval"
 # ======================================================================
 
@@ -47,7 +47,7 @@ for H in "${HORIZONS[@]}"; do
     echo "### preprocess h${H}: ${MISSING[*]}"
     python scripts/phase1c_transform_forecasts.py --case "$CASE" --input-parquet "$PARQUET" --out-dir "$PRECOMP"
     for M in "${MISSING[@]}"; do  # one process per model: case500 h24 OOMs at 128G when built together
-        python exp1/ml_surrogate/build_eval_set.py --data-in-dir "$PRECOMP" --ground-truth-dir "$GROUND_TRUTH_DIR" \
+        python eval/ml_surrogate/build_eval_set.py --data-in-dir "$PRECOMP" --ground-truth-dir "$GROUND_TRUTH_DIR" \
             --out-dir "$OUT_H" --network-name "$CASE" --models "$M"
     done
 done

@@ -18,12 +18,12 @@
                 - Cluster: "/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1a/data_in/df_load_bus_2019-2021.parquet"
                 - local: D:\Data\studium\Master\MA_Code\data\phase_1a\data_in
         -> EXECUTE:
-                - Cluster: python phase1_generation/preprocessing/generate_precomputed_profile.py
-                - Local:   phase1_generation/preprocessing/generate_precomputed_profile.ipynb
-        -> OUTPUT: phase1_generation/preprocessing/f"{CASE_NAME.strip()}_3yr_precomputed_load_profiles.csv"
+                - Cluster: python data_gen/preprocessing/generate_precomputed_profile.py
+                - Local:   data_gen/preprocessing/generate_precomputed_profile.ipynb
+        -> OUTPUT: data_gen/preprocessing/f"{CASE_NAME.strip()}_3yr_precomputed_load_profiles.csv"
 
 2. Run datakit to solve AC-OPF (on cluster — too computationally intensive for local)
-        -> SET PARAMS IN <phase1_generation/configs/phase1_config.yaml>
+        -> SET PARAMS IN <data_gen/configs/phase1_config.yaml>
                 -- scenario_file, data_dir, scenarios
                 -- num_processes, large_chunk_size
         -> EXECUTE: sbatch scripts/phase1a_run_datakit.sh
@@ -45,7 +45,7 @@
                                             Pd,Qd,Qg,Vm,Va as input lags instead of Pd-only.
                                             Target stays Pd either way. Writes to the SAME output paths
                                             as baseline)
-        -> EXECUTE: cd phase1_baseline -> sbatch run_benchmark_temporal.sbatch
+        -> EXECUTE: cd forecasting -> sbatch run_benchmark_temporal.sbatch
 
 # ==========================================================================
 # PHASE 1c: Two-Step OPF Evaluation
@@ -62,8 +62,8 @@
         -> THIS SCRIPT SEQUENTIALLY:
              a) Transforms baseline predictions into datakit inputs via scripts/phase1c_transform_forecasts.py
              b) Runs datakit loop over each model sequentially via scripts/phase1c_run_datakit_batch.py
-             c) Computes & compares OPF metrics via exp1/generate_metrics/compare.py
-        -> OUTPUT: exp1/results/
+             c) Computes & compares OPF metrics via eval/generate_metrics/compare.py
+        -> OUTPUT: eval/results/
 
 # =============================================================================
 # PHASE 1c (ML SURROGATE arm): replace the exact OPF solve with a trained GNN
@@ -83,7 +83,7 @@
         -> EXECUTE: sbatch scripts/phase1c_surrogate_eval.sbatch
         -> THIS SCRIPT:
              a) preprocess: phase1c_transform_forecasts.py
-                          + exp1/ml_surrogate/build_eval_set.py   (forecasts -> graphkit eval sets)
+                          + eval/ml_surrogate/build_eval_set.py   (forecasts -> graphkit eval sets)
              b) gridfm evaluate (OptimalPowerFlowTwoStep) per (seed, horizon, forecaster)
         -> OUTPUT: graphkit metric CSVs in MLflow,
                    run names surrogate_<case>_<forecaster>_h<H>_s<seed>
@@ -107,15 +107,15 @@
 
 7. Combine all arms into one combined CSV (aggregated over seeds for ML-surrogate/E2E)
         -> EXECUTE:
-           python exp1/generate_metrics/aggregate_results.py --results-root exp1/results \
+           python eval/generate_metrics/aggregate_results.py --results-root eval/results \
              --mlruns-dir /data/horse/ws/tibo990i-thesis_data/mlruns/375695290152400764 \
              /data/horse/ws/tibo990i-thesis_data/mlruns/764191360493391788 \
              /data/horse/ws/tibo990i-thesis_data/mlruns/108250444742230565 \
-             --timing-csv phase1_baseline/output/2019-2021/timing_benchmark.csv \
+             --timing-csv forecasting/output/2019-2021/timing_benchmark.csv \
              --datakit-out-dir /data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1c/data_out \
-             --out exp1/results/combined/case118_combined.csv
+             --out eval/results/combined/case118_combined.csv
         -> RULES (if violated the script still runs but results are silently wrong):
-             - exp1/results must hold one run generation per (case,horizon,forecaster)
+             - eval/results must hold one run generation per (case,horizon,forecaster)
              - MLflow eval run names MUST match exactly:
                surrogate_{case}_{forecaster}_h{H}_s{S}  /  base_e2e_{case}_h{H}_s{S}
              - a retrain under the same identity (e.g. base_e2e_case500_h1_s0 -> base_e2e_case500_goc_h1_s0)
@@ -132,14 +132,14 @@
            + <case>/run_config_<job>.json (load-flow settings, OLF defaults)
            (ML arms: newest run with a state dump per run name; case118 h1 label + AC arm: ~4 min on 2 CPUs)
 
-7c. Rebalanced opt gap from the 7a outputs -> exp1/results/combined/corrected_gap.csv
-        -> EXECUTE: python exp1/generate_metrics/corrected_gap.py [--cases case14_ieee ...]
+7c. Rebalanced opt gap from the 7a outputs -> eval/results/combined/corrected_gap.csv
+        -> EXECUTE: python eval/generate_metrics/corrected_gap.py [--cases case14_ieee ...]
            (γ_reb = (C(P̃) - C(P*)) / C(P*), R = (C(P̃) - C(P̂)) / C(P*), both as % of C(P*); also thermal
             overload share, insufficient headroom, diverged / no_dispatch counts;
             fails if a recomputed raw gap != logged gap)
 
 7b. create final plots for thesis:
-        - EXECUTE: python exp1/thesis_plots/make_latex_tables.py
+        - EXECUTE: python eval/thesis_plots/make_latex_tables.py
                 
 
 # =============================================================================
@@ -153,15 +153,15 @@
 
 9. Extract 2-step AC/DC residuals + build the results figures + latex tables
         -> EXECUTE:
-           python exp1/thesis_plots/run_residual_pipeline_h1.py \
+           python eval/thesis_plots/run_residual_pipeline_h1.py \
              --opf-base-dir /data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1c/data_out/case118_ieee_horizon_1 \
              --forecaster xgb \
              --dataset case118_ieee \
              --surrogate-realized /data/horse/ws/tibo990i-thesis_data/mlruns/108250444742230565/cc051bb63d474f79abab6372ffde3e2b/artifacts/test/case118_ieee_perbus_residuals_realized.parquet \
              --e2e-realized /data/horse/ws/tibo990i-thesis_data/mlruns/375695290152400764/f2f12a35c5804902bb625d5afbc97f10/artifacts/test/case118_ieee_perbus_residuals_realized.parquet \
-             --out-dir exp1/thesis_plots/figures \
+             --out-dir eval/thesis_plots/figures \
              --format pdf    
-        -> OUTPUT (exp1/thesis_plots/figures/):
+        -> OUTPUT (eval/thesis_plots/figures/):
              residuals_xgb_{ac,dc}_{realized,forecast}.parquet  2-step per-bus residuals
              residual_hist_h1.png    bus-level signed hist (MW) + violin, 1 MW heuristic line
              net_imbalance_h1.png    scenario-level signed net (sum over buses) per arm

@@ -23,12 +23,12 @@ MODELS=(${MODELS:-xgb sarima snaive tgt true})      # datakit OPF
 METHODS=(${METHODS:-xgb snaive tgt sarima})         # compare.py (default = config.FORECAST_METHODS)
 
 VENV_PATH="$SLURM_SUBMIT_DIR/../thesis_env"
-DATA_IN_PARQUET="${DATA_IN_PARQUET:-phase1_baseline/output/2019-2021/${CASE}_horizon${HORIZON}.parquet}"
+DATA_IN_PARQUET="${DATA_IN_PARQUET:-forecasting/output/2019-2021/${CASE}_horizon${HORIZON}.parquet}"
 PRECOMPUTED_DIR="${PRECOMPUTED_DIR:-/data/horse/ws/tibo990i-thesis_data/temp_precomputed_profiles/${CASE}_horizon${HORIZON}_3yr}"   # scratch, off /home (quota)
-DATAKIT_BASE_YAML="exp1/configs/base_yaml_phase_1c.yaml"
+DATAKIT_BASE_YAML="eval/configs/base_yaml_phase_1c.yaml"
 OPF_OUT_DIR="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1c/data_out/${CASE}_horizon_${HORIZON}"
 GROUND_TRUTH_DIR="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1a/data_out/${CASE}/raw" # from phase1a
-FINAL_RESULTS_DIR="${RESULTS_DIR:-exp1/results/${CASE}_horizon${HORIZON}_3yr_HPO_xgb}"
+FINAL_RESULTS_DIR="${RESULTS_DIR:-eval/results/${CASE}_horizon${HORIZON}_3yr_HPO_xgb}"
 # ---------------------
 
 
@@ -85,7 +85,7 @@ python scripts/phase1c_run_datakit_batch.py \
 
 echo ""
 echo "Step 3: Compare results with Ground Truth and generate metrics..."
-python exp1/generate_metrics/compare.py \
+python eval/generate_metrics/compare.py \
     --predicted-opf-base-dir "$OPF_OUT_DIR" \
     --ground-truth-dir "$GROUND_TRUTH_DIR" \
     --output-dir "$FINAL_RESULTS_DIR" \

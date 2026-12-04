@@ -1,12 +1,12 @@
 """
 compare_against_golden.py
-─────────────────────────
+-------------------------
 Compare a fresh comparison_summary.csv against the committed golden file.
 
 Exit codes:
-  0 – all metrics within tolerance
-  1 – one or more metrics outside tolerance (or missing)
-  2 – usage / IO error
+  0 - all metrics within tolerance
+  1 - one or more metrics outside tolerance (or missing)
+  2 - usage / IO error
 
 Usage
 -----
@@ -41,9 +41,9 @@ from config import (  # noqa: E402
 )
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 # Helpers
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 
 def _load_summary(path: Path) -> pd.DataFrame:
     if not path.exists():
@@ -68,7 +68,7 @@ def _check_metric(
         msg = (
             f"  {'PASS' if ok else 'FAIL'}  [{method}] {metric}: "
             f"golden={golden_val:.6f}%  new={new_val:.6f}%  "
-            f"|Δ|={diff:.4f}pp  tol={ABS_TOL_GAP_PCT}pp (absolute)"
+            f"|d|={diff:.4f}pp  tol={ABS_TOL_GAP_PCT}pp (absolute)"
         )
     else:
         if golden_val == 0.0:
@@ -84,7 +84,7 @@ def _check_metric(
             msg = (
                 f"  {'PASS' if ok else 'FAIL'}  [{method}] {metric}: "
                 f"golden={golden_val:.6f}  new={new_val:.6f}  "
-                f"|Δ|/golden={rel:.4%}  tol={REL_TOL:.4%} (relative)"
+                f"|d|/golden={rel:.4%}  tol={REL_TOL:.4%} (relative)"
             )
     return ok, msg
 
@@ -105,13 +105,13 @@ def _normalize_summary_schema(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 # Main
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Compare phase1b→1c test results against the golden file."
+        description="Compare phase1b->1c test results against the golden file."
     )
     parser.add_argument(
         "--results-dir",
@@ -135,16 +135,16 @@ def main(argv=None):
     summary_path = args.results_dir / "comparison_summary.csv"
     new_df = _normalize_summary_schema(_load_summary(summary_path))
 
-    # ── Generate-golden mode ───────────────────────────────────────────────
+    # -- Generate-golden mode -----------------------------------------------
     if args.generate_golden:
         args.golden.parent.mkdir(parents=True, exist_ok=True)
         new_df.to_csv(args.golden, index=False)
-        print(f"\n✅  Golden file written to: {args.golden}")
+        print(f"\nGolden file written to: {args.golden}")
         print("    Commit this file to git to lock in the baseline.\n")
         print(new_df.to_string(index=False))
         sys.exit(0)
 
-    # ── Comparison mode ────────────────────────────────────────────────────
+    # -- Comparison mode ----------------------------------------------------
     golden_df = _normalize_summary_schema(_load_summary(args.golden))
 
     required_cols = ["method", *CHECKED_METRICS]
@@ -183,17 +183,17 @@ def main(argv=None):
         golden_rows = golden_df[golden_df["method"] == method]
 
         if golden_rows.empty:
-            print(f"\nWARN  Method '{method}' not found in golden file – skipping.")
+            print(f"\nWARN  Method '{method}' not found in golden file - skipping.")
             continue
 
         golden_row = golden_rows.iloc[0]
 
         for metric in CHECKED_METRICS:
             if metric not in new_row.columns:
-                print(f"WARN  Column '{metric}' missing in new results – skipping.")
+                print(f"WARN  Column '{metric}' missing in new results - skipping.")
                 continue
             if metric not in golden_row.index:
-                print(f"WARN  Column '{metric}' missing in golden file – skipping.")
+                print(f"WARN  Column '{metric}' missing in golden file - skipping.")
                 continue
 
             new_val    = float(new_row[metric].iloc[0])
@@ -216,10 +216,10 @@ def main(argv=None):
 
     print("\n" + "=" * 70)
     if all_pass:
-        print("  ✅  ALL METRICS WITHIN TOLERANCE  – regression test PASSED")
+        print("  ALL METRICS WITHIN TOLERANCE  - regression test PASSED")
     else:
         n_fail = sum(1 for r in results_table if not r["pass"])
-        print(f"  ❌  {n_fail} METRIC(S) OUTSIDE TOLERANCE – regression test FAILED")
+        print(f"  {n_fail} METRIC(S) OUTSIDE TOLERANCE - regression test FAILED")
     print("=" * 70 + "\n")
 
     sys.exit(0 if all_pass else 1)

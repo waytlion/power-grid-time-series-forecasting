@@ -1,7 +1,7 @@
 """
 Smoke test configuration.
 
-All tunable constants for the phase1b → phase1c regression test live here.
+All tunable constants for the phase1b -> phase1c regression test live here.
 Change these if you want to adjust the test scope or tolerances.
 """
 
@@ -23,7 +23,7 @@ DATA_PATH = Path(
     "/2019-2021/phase_1a/data_out/case14_ieee/raw"
 )
 
-DATAKIT_BASE_YAML = Path("exp1/configs/base_yaml_phase_1c.yaml")
+DATAKIT_BASE_YAML = Path("eval/configs/base_yaml_phase_1c.yaml")
 
 # Smoke test workspace (all intermediate files, ignored by git)
 TMP_DIR           = Path("tests/phase1b_1c/tmp")
@@ -49,17 +49,17 @@ SEED          = 42
 # Minimum viable subset for the test to have a non-empty evaluation set.
 #
 # Math (get_temporal_splits: 70/15/15, INPUT_WINDOW=336, HORIZON=6):
-#   usable_test_origins = 0.15 × SUBSET_PERCENT × 26_280 − 336 − 6
-#   0.10 → 394 − 342 = 52 origins  (minimum; ≈ 936 OPF solves total)
-#   0.15 → 591 − 342 = 249 origins
-#   0.30 → 1183 − 342 = 841 origins
+#   usable_test_origins = 0.15 x SUBSET_PERCENT x 26_280 - 336 - 6
+#   0.10 -> 394 - 342 = 52 origins  (minimum; ~ 936 OPF solves total)
+#   0.15 -> 591 - 342 = 249 origins
+#   0.30 -> 1183 - 342 = 841 origins
 #
-# 0.10 gives 52 evaluation origins × 6 × 3 models = 936 AC-OPF solves on
+# 0.10 gives 52 evaluation origins x 6 x 3 models = 936 AC-OPF solves on
 # case14 (14 buses).  That finishes in a few minutes and is more than enough
 # to catch regression bugs.  Do NOT go below 0.09 or the test set vanishes.
 SUBSET_PERCENT = 0.10
 
-# All evaluation origins produced by SUBSET_PERCENT are used — no extra
+# All evaluation origins produced by SUBSET_PERCENT are used - no extra
 # slicing needed when the subset is already small.
 
 MODELS = ["xgb", "sarima", "snaive"]
@@ -79,7 +79,7 @@ DEFAULT_NUM_PROCESSES = 1
 #   (or, for optimality_gap_pct, absolute diff > ABS_TOL_GAP_PCT)
 #
 # 5 % relative is intentionally lenient: it catches logic bugs (wrong sign,
-# wrong scenario mapping, wrong P→Q ratio) but ignores Ipopt micro-noise
+# wrong scenario mapping, wrong P->Q ratio) but ignores Ipopt micro-noise
 # and floating-point order differences between platforms.
 
 REL_TOL = 0.05          # 5 % relative tolerance for all metrics

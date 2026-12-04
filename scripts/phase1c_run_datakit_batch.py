@@ -5,9 +5,9 @@ are executed strictly sequentially per-model within the same SLURM job.
 
 Usage:
     python scripts/run_datakit_batch.py \
-        --base-yaml exp1/configs/case118_generate_opf_for_forecast.yaml \
+        --base-yaml eval/configs/case118_generate_opf_for_forecast.yaml \
         --scenarios 23622 \
-        --data-in-dir exp1/data/precomputed_profiles/case118_ieee_horizon6_3yr \
+        --data-in-dir eval/data/precomputed_profiles/case118_ieee_horizon6_3yr \
         --out-dir data/data_out/3yr_2019-2021/baseline_preds/case118_horizon_6_3yr \
         --models xgb sarima snaive tgt
 """

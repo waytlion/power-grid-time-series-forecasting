@@ -39,8 +39,8 @@ tests/phase1b_1c/tmp/
 
 # Exception: committed golden baseline files are tracked despite *.csv rule
 !tests/phase1b_1c/golden/*.csv
-!exp1/results/**/*.csv
-!exp1/results/**/*.tex
+!eval/results/**/*.csv
+!eval/results/**/*.tex
 slurm-*.out
 
 # --- Logs ---
@@ -52,5 +52,5 @@ Thumbs.db
 site/
 
 # --- Local outputs / one-off ablations ---
-phase1_baseline/output/2019-2021/
-phase1_baseline/experiments/
+forecasting/output/2019-2021/
+forecasting/experiments/

@@ -16,10 +16,10 @@ HORIZON="${HORIZON:-1}"
 
 
 VENV_PATH="$SLURM_SUBMIT_DIR/../thesis_env"
-DATA_IN_PARQUET="phase1_baseline/output/2019-2021/${CASE_DIR}_horizon${HORIZON}.parquet"
+DATA_IN_PARQUET="forecasting/output/2019-2021/${CASE_DIR}_horizon${HORIZON}.parquet"
 OPF_OUT_DIR="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1c/data_out/${CASE_DIR}_horizon_${HORIZON}"
 GROUND_TRUTH_DIR="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1a/data_out/${CASE_DIR}/raw"
-FINAL_RESULTS_DIR="exp1/results/${CASE_DIR}_horizon${HORIZON}"
+FINAL_RESULTS_DIR="eval/results/${CASE_DIR}_horizon${HORIZON}"
 # ---------------------
 
 module purge
@@ -35,7 +35,7 @@ echo "$(date)"
 echo "=========================================="
 
 echo "Step 3: Compare results with Ground Truth and generate metrics..."
-python exp1/generate_metrics/compare.py \
+python eval/generate_metrics/compare.py \
     --predicted-opf-base-dir "$OPF_OUT_DIR" \
     --ground-truth-dir "$GROUND_TRUTH_DIR" \
     --output-dir "$FINAL_RESULTS_DIR" \

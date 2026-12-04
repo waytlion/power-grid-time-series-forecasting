@@ -11,7 +11,7 @@
 # --- Configuration ---
 REPO_ROOT="$SLURM_SUBMIT_DIR"
 VENV_PATH="$REPO_ROOT/../thesis_env"
-GENERATE_SCRIPT="$REPO_ROOT/phase1_generation/preprocessing/generate_precomputed_profile.py"
+GENERATE_SCRIPT="$REPO_ROOT/data_gen/preprocessing/generate_precomputed_profile.py"
 DATAKIT_SCRIPT="$REPO_ROOT/scripts/phase1a_run_datakit.sh"
 OUTPUT_DIR="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1a/data_out/case500_goc/raw"
 

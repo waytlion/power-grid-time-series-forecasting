@@ -10,8 +10,8 @@ core $HOME/.claude/CLAUDE.md
 core $HOME/.claude/settings.json
 core $HOME/.claude/projects/-home-h4-tibo990i/memory
 core $WS/notes
-core $HOME/Thesis_Repo/exp1/results
-core $HOME/Thesis_Repo/exp1/thesis_plots/figures
+core $HOME/Thesis_Repo/eval/results
+core $HOME/Thesis_Repo/eval/thesis_plots/figures
 core $WS/2019-2021/phase_1c/expost_pf
 core $WS/2019-2021/phase_1c/expost_pf_v2
 core $WS/2019-2021/phase_1c/expost_pf_v3
@@ -46,4 +46,4 @@ models $WS/mlruns/764191360493391788/*/artifacts/stats
 # --- inputs: once (+ after regenerating data / forecasts) ---
 inputs $WS/2019-2021/phase_1a/data_in
 inputs $WS/2019-2021/phase_1a/data_out/*/raw
-inputs $HOME/Thesis_Repo/phase1_baseline/output/2019-2021
+inputs $HOME/Thesis_Repo/forecasting/output/2019-2021

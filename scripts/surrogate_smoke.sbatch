@@ -28,7 +28,7 @@ GROUND_TRUTH_DIR="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1a/data_ou
 EVAL_BASE="/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1c/eval_sets/${CASE}"
 PRECOMP="/data/horse/ws/tibo990i-thesis_data/temp_precomputed_profiles/${CASE}_horizon${H}"   # scratch, off /home (quota)
 OUT_H="${EVAL_BASE}/h${H}"
-PARQUET="$THESIS_DIR/phase1_baseline/output/2019-2021/${CASE}_horizon${H}_HPO_xgb.parquet"
+PARQUET="$THESIS_DIR/forecasting/output/2019-2021/${CASE}_horizon${H}_HPO_xgb.parquet"
 
 set +u; module --force purge; set -u
 source "$VENV_PATH/bin/activate"
@@ -38,7 +38,7 @@ export PYTHONPATH="$THESIS_DIR"
 echo "### preprocess h${H} model=${M}"
 [ -f "${PRECOMP}/${M}.csv" ] || python scripts/phase1c_transform_forecasts.py \
     --case "$CASE" --input-parquet "$PARQUET" --out-dir "$PRECOMP"
-python exp1/ml_surrogate/build_eval_set.py \
+python eval/ml_surrogate/build_eval_set.py \
     --data-in-dir "$PRECOMP" --ground-truth-dir "$GROUND_TRUTH_DIR" \
     --out-dir "$OUT_H" --network-name "$CASE" --models "$M"
 

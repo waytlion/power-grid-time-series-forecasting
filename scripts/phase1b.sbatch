@@ -6,7 +6,7 @@
 #SBATCH --nodes=1
 #SBATCH --mem=350G               
 #SBATCH --time=26:00:00
-# Generic fallback (SBATCH directives can't interpolate CASE/HORIZON — they're
+# Generic fallback (SBATCH directives can't interpolate CASE/HORIZON - they're
 # parsed before the script runs). Real per-run logs are set below once vars exist.
 #SBATCH --output=logs/phase1b_%j.out
 #SBATCH --error=logs/phase1b_%j.err
@@ -15,8 +15,8 @@
 # e.g. CASE=case14_ieee HORIZON=1 OUT=<parquet> TIMING=<csv> TAG=_A1 sbatch scripts/phase1b.sbatch --skip-sarima
 CASE="${CASE:-case118_ieee}"
 HORIZON="${HORIZON:-24}"
-OUT="${OUT:-phase1_baseline/output/2019-2021/${CASE}_horizon${HORIZON}.parquet}"
-TIMING="${TIMING:-phase1_baseline/output/2019-2021/timing_benchmark.csv}"
+OUT="${OUT:-forecasting/output/2019-2021/${CASE}_horizon${HORIZON}.parquet}"
+TIMING="${TIMING:-forecasting/output/2019-2021/timing_benchmark.csv}"
 
 set -euo pipefail
 
@@ -31,7 +31,7 @@ module --force purge
 source "$SLURM_SUBMIT_DIR/../thesis_env/bin/activate"
 
 start_time=$(date +%s)
-python phase1_baseline/run_benchmark_temporal.py \
+python forecasting/run_benchmark_temporal.py \
   --data-path  /data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1a/data_out/${CASE}/raw \
   --output-path "${OUT}" \
   --timing-output "${TIMING}" \

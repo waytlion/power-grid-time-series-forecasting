@@ -1,7 +1,7 @@
 """
 run_phase1b_1c_test.py
-──────────────────────
-Main orchestrator for the phase1b → phase1c regression test.
+----------------------
+Main orchestrator for the phase1b -> phase1c regression test.
 
 The script runs all 5 pipeline steps in order and then compares the
 resulting metrics against a committed golden file. It is designed to run
@@ -17,12 +17,12 @@ Usage
 
 Steps
 -----
-  1. Phase 1b   – run_benchmark_temporal.py (XGB + SARIMA + snaive, no TGT)
+  1. Phase 1b   - run_benchmark_temporal.py (XGB + SARIMA + snaive, no TGT)
                    with --use-subset --subset-percent 0.10 --seed 42
-  2. Transform  – phase1c_transform_forecasts.py (P → Q ratio, CSV prep)
-  3. DataKit    – phase1c_run_datakit_batch.py (AC-OPF via Julia/Ipopt)
-  4. Metrics    – compare.py (comparison_summary.csv)
-  5. Assert     – compare_against_golden.py (regression check)
+  2. Transform  - phase1c_transform_forecasts.py (P -> Q ratio, CSV prep)
+  3. DataKit    - phase1c_run_datakit_batch.py (AC-OPF via Julia/Ipopt)
+  4. Metrics    - compare.py (comparison_summary.csv)
+  5. Assert     - compare_against_golden.py (regression check)
 """
 
 import argparse
@@ -35,9 +35,9 @@ from typing import Optional
 
 import pandas as pd
 
-# ── Repo root & path setup ────────────────────────────────────────────────────
+# -- Repo root & path setup ----------------------------------------------------
 _FILE = Path(__file__).resolve()
-_REPO_ROOT = _FILE.parents[2]          # tests/phase1b_1c/run_phase1b_1c_test.py → repo root
+_REPO_ROOT = _FILE.parents[2]          # tests/phase1b_1c/run_phase1b_1c_test.py -> repo root
 sys.path.insert(0, str(_REPO_ROOT / "tests" / "phase1b_1c"))
 
 from config import (  # noqa: E402
@@ -67,9 +67,9 @@ logging.basicConfig(
 LOG = logging.getLogger("phase1b_1c_test")
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 # Helpers
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 
 def _run(cmd: list, cwd: Optional[Path] = None, step_name: str = "") -> None:
     """Run a subprocess; raise on non-zero exit."""
@@ -81,21 +81,21 @@ def _run(cmd: list, cwd: Optional[Path] = None, step_name: str = "") -> None:
         sys.exit(result.returncode)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 # Pipeline steps
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 
 def step1_phase1b(python: str) -> None:
     """Run benchmark temporal (phase 1b) with a small subset for speed."""
     LOG.info("=" * 60)
-    LOG.info("STEP 1 – Phase 1b: forecast benchmark (XGB + SARIMA + snaive)")
+    LOG.info("STEP 1 - Phase 1b: forecast benchmark (XGB + SARIMA + snaive)")
     LOG.info("=" * 60)
     FORECASTS_PARQUET.parent.mkdir(parents=True, exist_ok=True)
 
     _run(
         [
             python,
-            str(_REPO_ROOT / "phase1_baseline" / "run_benchmark_temporal.py"),
+            str(_REPO_ROOT / "forecasting" / "run_benchmark_temporal.py"),
             "--data-path",     str(DATA_PATH),
             "--output-path",   str(FORECASTS_PARQUET),
             "--forecast-horizon", str(HORIZON),
@@ -112,7 +112,7 @@ def step1_phase1b(python: str) -> None:
 def step2_transform(python: str) -> None:
     """Convert predicted loads to DataKit-ready CSV profiles."""
     LOG.info("=" * 60)
-    LOG.info("STEP 2 – Transform forecasts → DataKit CSV profiles")
+    LOG.info("STEP 2 - Transform forecasts -> DataKit CSV profiles")
     LOG.info("=" * 60)
     PROFILES_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -132,7 +132,7 @@ def step3_datakit(python: str, num_processes: int) -> None:
     """Run AC-OPF via DataKit / Julia / Ipopt for each forecast model."""
     LOG.info("=" * 60)
     LOG.info(
-        "STEP 3 – DataKit AC-OPF  (models: %s, processes: %d)",
+        "STEP 3 - DataKit AC-OPF  (models: %s, processes: %d)",
         ", ".join(MODELS),
         num_processes,
     )
@@ -166,12 +166,12 @@ def step3_datakit(python: str, num_processes: int) -> None:
 def step4_metrics(python: str) -> None:
     """Run compare.py to generate comparison_summary.csv."""
     LOG.info("=" * 60)
-    LOG.info("STEP 4 – Compute metrics (compare.py)")
+    LOG.info("STEP 4 - Compute metrics (compare.py)")
     LOG.info("=" * 60)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # compare.py uses sys.path relative imports from exp1/generate_metrics/
-    compare_script = _REPO_ROOT / "exp1" / "generate_metrics" / "compare.py"
+    # compare.py uses sys.path relative imports from eval/generate_metrics/
+    compare_script = _REPO_ROOT / "eval" / "generate_metrics" / "compare.py"
 
     _run(
         [
@@ -187,7 +187,7 @@ def step4_metrics(python: str) -> None:
         # compare.py uses bare relative imports (config, loaders, metrics),
         # so it must be run from its own directory for Python to find them.
         # All path *arguments* above are resolved to absolute to avoid cwd confusion.
-        cwd=_REPO_ROOT / "exp1" / "generate_metrics",
+        cwd=_REPO_ROOT / "eval" / "generate_metrics",
         step_name="compare_metrics",
     )
 
@@ -196,7 +196,7 @@ def step5_assert(python: str, generate_golden: bool) -> None:
     """Compare results against golden file (or write golden if first run)."""
     LOG.info("=" * 60)
     LOG.info(
-        "STEP 5 – Regression check (%s)",
+        "STEP 5 - Regression check (%s)",
         "GENERATING GOLDEN" if generate_golden else "comparing against golden",
     )
     LOG.info("=" * 60)
@@ -214,13 +214,13 @@ def step5_assert(python: str, generate_golden: bool) -> None:
     _run(cmd, step_name="assert_golden")
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 # Entry point
-# ──────────────────────────────────────────────────────────────────────────────
+# ------------------------------------------------------------------------------
 
 def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Phase1b → Phase1c regression test."
+        description="Phase1b -> Phase1c regression test."
     )
     parser.add_argument(
         "--generate-golden",
@@ -234,7 +234,7 @@ def parse_args(argv=None) -> argparse.Namespace:
         help=(
             "Number of parallel Ipopt processes for DataKit. "
             "When submitted via SLURM this is set automatically from "
-            "$SLURM_CPUS_PER_TASK — you never need to pass it there. "
+            "$SLURM_CPUS_PER_TASK - you never need to pass it there. "
             "Only specify this when running the script directly on a "
             f"compute node; otherwise the default of {DEFAULT_NUM_PROCESSES} is used."
         ),
@@ -273,11 +273,11 @@ def main(argv=None) -> None:
     python = args.python
     skip_to = args.skip_to_step
 
-    LOG.info("▶  Smoke test started (skip_to_step=%d, generate_golden=%s)",
+    LOG.info("Smoke test started (skip_to_step=%d, generate_golden=%s)",
              skip_to, args.generate_golden)
     LOG.info("   Repo root  : %s", _REPO_ROOT)
     LOG.info("   Case       : %s  horizon=%d  seed=%d", CASE_DIR, HORIZON, SEED)
-    LOG.info("   Subset     : %.0f%%  (≒52 usable eval origins on 3yr case14)", SUBSET_PERCENT * 100)
+    LOG.info("   Subset     : %.0f%%  (~52 usable eval origins on 3yr case14)", SUBSET_PERCENT * 100)
 
     if skip_to <= 1:
         step1_phase1b(python)
@@ -290,7 +290,7 @@ def main(argv=None) -> None:
     if skip_to <= 5:
         step5_assert(python, generate_golden=args.generate_golden)
 
-    LOG.info("▶  Smoke test finished.")
+    LOG.info("Smoke test finished.")
 
 
 if __name__ == "__main__":

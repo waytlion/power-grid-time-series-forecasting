@@ -12,8 +12,8 @@
 # --- Configuration ---
 VENV_PATH="$SLURM_SUBMIT_DIR/../thesis_env"
 #! Set the config path relative to Thesis_Repo root:
-# CONFIG="phase1_generation/configs/phase1_config.yaml"
-CONFIG="phase1_generation/configs/phase1_config.yaml"
+# CONFIG="data_gen/configs/phase1_config.yaml"
+CONFIG="data_gen/configs/phase1_config.yaml"
 # ---------------------
 
 start_time=$(date +%s)
