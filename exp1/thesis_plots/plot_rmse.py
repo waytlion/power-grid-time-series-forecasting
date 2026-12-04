@@ -65,6 +65,7 @@ assert VARIANT in ("qlim", "v3"), f"EXPOST_VARIANT={VARIANT}: use qlim or v3"
 QLIM = VARIANT == "qlim"
 CORR_IN = f"exp1/results/combined/corrected_gap{'_qlim' * QLIM}.csv"  # exp1/generate_metrics/corrected_gap.py
 CCDF_IN = f"exp1/results/combined/violation_ccdf{'_qlim' * QLIM}.csv"
+HIST_IN = f"exp1/results/combined/violation_hist{'_qlim' * QLIM}.csv"  # <data>/tmp/violation_hist (seeds 0-2)
 EXPOST_DIR = Path(os.environ.get("EXPOST_DIR", "/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1c/expost_pf_"
                                  + ("v4_qlim" if QLIM else "v3")))  # per-timestep outputs (cluster only)
 
@@ -225,7 +226,7 @@ def optimizer_handles():
 
 def finish_slide(fig, handles, name):
     fig.legend(handles=handles, loc="upper center", ncol=len(handles), frameon=False, bbox_to_anchor=(0.5, 1.02))
-    fig.text(0.99, -0.01, "2-step: best forecaster per metric and optimizer; means over seeds", ha="right", fontsize=8,
+    fig.text(0.99, -0.01, "2-step: best forecaster per metric and optimizer; means over three seeds", ha="right", fontsize=8,
              color="0.35")
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     save(fig, name)

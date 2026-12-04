@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-11-17T08:57:16.642649</dc:date>
+    <dc:date>2026-11-23T00:38:32.490287</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -32,27 +32,27 @@ z
    <g id="line2d_1">
     <path d="M 124.7148 12.56382 
 L 159.534 12.56382 
-" clip-path="url(#pd5e9fbc44e)" style="fill: none; stroke: #2a78d6; stroke-width: 3; stroke-linecap: square"/>
+" clip-path="url(#p7763a7767e)" style="fill: none; stroke: #2a78d6; stroke-width: 3; stroke-linecap: square"/>
    </g>
    <g id="line2d_2">
     <path d="M 207.4104 12.56382 
 L 242.2296 12.56382 
-" clip-path="url(#pd5e9fbc44e)" style="fill: none; stroke: #eb6834; stroke-width: 3; stroke-linecap: square"/>
+" clip-path="url(#p7763a7767e)" style="fill: none; stroke: #eb6834; stroke-width: 3; stroke-linecap: square"/>
    </g>
    <g id="line2d_3">
     <path d="M 290.106 12.56382 
 L 324.9252 12.56382 
-" clip-path="url(#pd5e9fbc44e)" style="fill: none; stroke: #1baf7a; stroke-width: 3; stroke-linecap: square"/>
+" clip-path="url(#p7763a7767e)" style="fill: none; stroke: #1baf7a; stroke-width: 3; stroke-linecap: square"/>
    </g>
    <g id="line2d_4">
     <path d="M 372.8016 12.56382 
 L 407.6208 12.56382 
-" clip-path="url(#pd5e9fbc44e)" style="fill: none; stroke: #eda100; stroke-width: 3; stroke-linecap: square"/>
+" clip-path="url(#p7763a7767e)" style="fill: none; stroke: #eda100; stroke-width: 3; stroke-linecap: square"/>
    </g>
    <g id="line2d_5">
     <path d="M 7.2 51.8985 
 L 442.44 51.8985 
-" clip-path="url(#pd5e9fbc44e)" style="fill: none; stroke: #999999; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p7763a7767e)" style="fill: none; stroke: #999999; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="text_1">
     <!-- 2-step AC -->
@@ -2675,12 +2675,12 @@ z
     </g>
    </g>
    <g id="text_66">
-    <!-- 0.38 %  (0.0058) -->
+    <!-- 0.37 %  (0.0055) -->
     <g transform="translate(354.401825 256.31964) scale(0.1 -0.1)">
      <use xlink:href="#Cmr10-30"/>
      <use xlink:href="#Cmr10-2e" transform="translate(50 0)"/>
      <use xlink:href="#Cmr10-33" transform="translate(77.685547 0)"/>
-     <use xlink:href="#Cmr10-38" transform="translate(127.685547 0)"/>
+     <use xlink:href="#Cmr10-37" transform="translate(127.685547 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(177.685547 0)"/>
      <use xlink:href="#Cmr10-25" transform="translate(210.986328 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(294.287109 0)"/>
@@ -2691,15 +2691,15 @@ z
      <use xlink:href="#Cmr10-30" transform="translate(477.392578 0)"/>
      <use xlink:href="#Cmr10-30" transform="translate(527.392578 0)"/>
      <use xlink:href="#Cmr10-35" transform="translate(577.392578 0)"/>
-     <use xlink:href="#Cmr10-38" transform="translate(627.392578 0)"/>
+     <use xlink:href="#Cmr10-35" transform="translate(627.392578 0)"/>
      <use xlink:href="#Cmr10-29" transform="translate(677.392578 0)"/>
     </g>
    </g>
    <g id="text_67">
-    <!-- 69 % of samples -->
+    <!-- 67 % of samples -->
     <g style="fill: #737373" transform="translate(363.833466 266.999602) scale(0.075 -0.075)">
      <use xlink:href="#Cmr10-36"/>
-     <use xlink:href="#Cmr10-39" transform="translate(50 0)"/>
+     <use xlink:href="#Cmr10-37" transform="translate(50 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(100 0)"/>
      <use xlink:href="#Cmr10-25" transform="translate(133.300781 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(216.601562 0)"/>
@@ -2870,30 +2870,31 @@ z
     </g>
    </g>
    <g id="text_75">
-    <!-- 0.5 %  (0.0065) -->
-    <g transform="translate(356.901825 281.74812) scale(0.1 -0.1)">
+    <!-- 0.46 %  (0.0068) -->
+    <g transform="translate(354.401825 281.74812) scale(0.1 -0.1)">
      <use xlink:href="#Cmr10-30"/>
      <use xlink:href="#Cmr10-2e" transform="translate(50 0)"/>
-     <use xlink:href="#Cmr10-35" transform="translate(77.685547 0)"/>
-     <use xlink:href="#Cmr10-20" transform="translate(127.685547 0)"/>
-     <use xlink:href="#Cmr10-25" transform="translate(160.986328 0)"/>
-     <use xlink:href="#Cmr10-20" transform="translate(244.287109 0)"/>
-     <use xlink:href="#Cmr10-20" transform="translate(277.587891 0)"/>
-     <use xlink:href="#Cmr10-28" transform="translate(310.888672 0)"/>
-     <use xlink:href="#Cmr10-30" transform="translate(349.707031 0)"/>
-     <use xlink:href="#Cmr10-2e" transform="translate(399.707031 0)"/>
-     <use xlink:href="#Cmr10-30" transform="translate(427.392578 0)"/>
+     <use xlink:href="#Cmr10-34" transform="translate(77.685547 0)"/>
+     <use xlink:href="#Cmr10-36" transform="translate(127.685547 0)"/>
+     <use xlink:href="#Cmr10-20" transform="translate(177.685547 0)"/>
+     <use xlink:href="#Cmr10-25" transform="translate(210.986328 0)"/>
+     <use xlink:href="#Cmr10-20" transform="translate(294.287109 0)"/>
+     <use xlink:href="#Cmr10-20" transform="translate(327.587891 0)"/>
+     <use xlink:href="#Cmr10-28" transform="translate(360.888672 0)"/>
+     <use xlink:href="#Cmr10-30" transform="translate(399.707031 0)"/>
+     <use xlink:href="#Cmr10-2e" transform="translate(449.707031 0)"/>
      <use xlink:href="#Cmr10-30" transform="translate(477.392578 0)"/>
-     <use xlink:href="#Cmr10-36" transform="translate(527.392578 0)"/>
-     <use xlink:href="#Cmr10-35" transform="translate(577.392578 0)"/>
-     <use xlink:href="#Cmr10-29" transform="translate(627.392578 0)"/>
+     <use xlink:href="#Cmr10-30" transform="translate(527.392578 0)"/>
+     <use xlink:href="#Cmr10-36" transform="translate(577.392578 0)"/>
+     <use xlink:href="#Cmr10-38" transform="translate(627.392578 0)"/>
+     <use xlink:href="#Cmr10-29" transform="translate(677.392578 0)"/>
     </g>
    </g>
    <g id="text_76">
-    <!-- 71 % of samples -->
+    <!-- 68 % of samples -->
     <g style="fill: #737373" transform="translate(363.833466 292.428082) scale(0.075 -0.075)">
-     <use xlink:href="#Cmr10-37"/>
-     <use xlink:href="#Cmr10-31" transform="translate(50 0)"/>
+     <use xlink:href="#Cmr10-36"/>
+     <use xlink:href="#Cmr10-38" transform="translate(50 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(100 0)"/>
      <use xlink:href="#Cmr10-25" transform="translate(133.300781 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(216.601562 0)"/>
@@ -3062,12 +3063,12 @@ z
     </g>
    </g>
    <g id="text_84">
-    <!-- 0.48 %  (0.0083) -->
+    <!-- 0.57 %  (0.0091) -->
     <g transform="translate(354.401825 307.1766) scale(0.1 -0.1)">
      <use xlink:href="#Cmr10-30"/>
      <use xlink:href="#Cmr10-2e" transform="translate(50 0)"/>
-     <use xlink:href="#Cmr10-34" transform="translate(77.685547 0)"/>
-     <use xlink:href="#Cmr10-38" transform="translate(127.685547 0)"/>
+     <use xlink:href="#Cmr10-35" transform="translate(77.685547 0)"/>
+     <use xlink:href="#Cmr10-37" transform="translate(127.685547 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(177.685547 0)"/>
      <use xlink:href="#Cmr10-25" transform="translate(210.986328 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(294.287109 0)"/>
@@ -3077,16 +3078,16 @@ z
      <use xlink:href="#Cmr10-2e" transform="translate(449.707031 0)"/>
      <use xlink:href="#Cmr10-30" transform="translate(477.392578 0)"/>
      <use xlink:href="#Cmr10-30" transform="translate(527.392578 0)"/>
-     <use xlink:href="#Cmr10-38" transform="translate(577.392578 0)"/>
-     <use xlink:href="#Cmr10-33" transform="translate(627.392578 0)"/>
+     <use xlink:href="#Cmr10-39" transform="translate(577.392578 0)"/>
+     <use xlink:href="#Cmr10-31" transform="translate(627.392578 0)"/>
      <use xlink:href="#Cmr10-29" transform="translate(677.392578 0)"/>
     </g>
    </g>
    <g id="text_85">
-    <!-- 65 % of samples -->
+    <!-- 70 % of samples -->
     <g style="fill: #737373" transform="translate(363.833466 317.856562) scale(0.075 -0.075)">
-     <use xlink:href="#Cmr10-36"/>
-     <use xlink:href="#Cmr10-35" transform="translate(50 0)"/>
+     <use xlink:href="#Cmr10-37"/>
+     <use xlink:href="#Cmr10-30" transform="translate(50 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(100 0)"/>
      <use xlink:href="#Cmr10-25" transform="translate(133.300781 0)"/>
      <use xlink:href="#Cmr10-20" transform="translate(216.601562 0)"/>
@@ -3782,7 +3783,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pd5e9fbc44e">
+  <clipPath id="p7763a7767e">
    <rect x="7.2" y="7.2" width="435.24" height="357.588"/>
   </clipPath>
  </defs>

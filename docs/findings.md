@@ -53,6 +53,12 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
   2.239 (+1.8%) / 1.064 (−1.6%). h=1: dropping helps both; from h~3 RMSE worsens without them (+2.9% by h20-22), MAE
   flat-to-better → feats damp long-horizon tail errors. Cost ~19-23% more XGB time. Caveat: each arm ran its own
   20-trial HPO → rerun with shared params / seeds before citing.
+- **XGB strategy + bus-id encoding ablation** (2026-10-15, jobs 4420640/4420644, case118 h24, plain XGB without D,
+  A0r's fixed params, n = 11,098,608 bus-step forecasts; `<data>/xgb_strategy/{metrics,busenc_metrics}_case118_ieee.csv`):
+  - Per-step trees (`one_output_per_tree`, 24 × 350 trees) vs multi-output tree: Pd RMSE −1.3 %, MAE −6.2 %,
+    first-step RMSE 0.88 vs 1.11 MW (−21 %), last step +1.2 %, total-demand MAE +1.3 %; train ×1.07, inference ×12.7.
+  - Bus encoding by per-bus train mean + std instead of id: RMSE +0.2 %, MAE −0.9 %, total-demand MAE +1.6 % → no gain.
+    Native categorical bus id: fails ("categorical features not implemented for multi-target tree", xgboost GPU hist).
 - **`--sarima-fit-hours` default changed 17520 → 26280**: all reported results used 17520 ("2.0 years" in logs).
   26280 ≥ the ~18.4k-hour training split → new default = all training data. Re-run or write "most recent two years".
 - **phase1_baseline dead code**: `SNaiveModel` and `GlobalFitLocalApplySARIMA.predict()` are never called. Live paths:
@@ -229,6 +235,8 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
       violated at 45 % of generator buses, 100 % of samples, H=6). DC's Vm / Qg columns reflect the case-file
       setpoints, not the DC dispatch. AC uses its OPF Vm setpoints (cost-optimal, typically near Vmax for lower losses
       → PQ buses close to the bound; not checked on our data).
+      2026-11-16: likely FALSE — local old GT copy (`MA_Code/data/phase_1a/...`, may predate final data): gen-bus
+      hours at Vmax only 35 % (case14) / 9 % (case118); not rechecked on the final GT.
     - 2026-11-14: 1.0 p.u. = the flat voltage profile DC-OPF itself assumes → DC's Vm / Qg results are a consequence
       of the DC approximation, not an evaluation artifact; case-file setpoints kept (training-mean schedule dropped).
   - Reporting (corrected_gap): thermal overload share, insufficient headroom (% and n), diverged / no_dispatch
@@ -270,14 +278,15 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
   - γ_reb: |Δ| ≤ 0.02 pp for AC / surrogate / E2E; DC lower: case14 −0.34 to −0.36 pp, case118 −0.01, case500 −0.06 to −0.11.
   - Thermal share: within ±0.4 pp except DC (case118 −0.4 to −0.6 pp, case500 6.3–7.3 → 2.5–5.6 %). Qg share 0 everywhere.
   - |V| violation, % of samples (H1 / H6 / H24): case14 AC 0→3.0 / 1.2→18.3 / 2.9→34.6, E2E 0→3.2 / 0→9.2 / 0→6.5,
-    surrogate 0→0 / 0→1.5 / 0→4.5, DC 0; case118 AC 0→2.5 / 0.2→3.8 / 1.1→10.8, E2E 0.2→3.4 / 0.1→2.6 / 0→0.3,
+    surrogate 0→0 / 0→1.5 / 0→4.5, DC 0; case118 AC 0→0.03 (CORRECTED 2026-11-17, was 2.5; CSV 0.025 = 1 of 3942) / 0.2→3.8 / 1.1→10.8, E2E 0.2→3.4 / 0.1→2.6 / 0→0.3,
     surrogate 0→0.6, DC 0; case500 AC 7→24 / 39→47 / 51→54, E2E 68→69 / 70→71 / 64→65, surrogate 16→23, DC 0→51–52.
   - |V| magnitude, mean per violating element: ≤ 0.009 p.u. except case500 surrogate 0.013–0.015, DC 0.025–0.027;
     P99 case500 DC 0.144–0.162, surrogate 0.076–0.082, E2E 0.055–0.065, AC 0.015–0.052.
   - Diverged, case500 only (% of samples, H1 / H6 / H24): DC 2.5 / 2.4 / 2.5, surrogate 0.6 / 0.7 / 0.9,
     E2E 0.03 / 0.13 / 0.19, AC 0 / 0.01 / 0.03. case14 / case118: 0.
-  - Ranking E2E vs AC on |V|: E2E fewer violating samples on case14 / case118 at H6 + H24, slightly more at H1
-    (3.2 vs 3.0 %, 3.4 vs 2.5 %), more on case500 at every H (gap narrows at H6 + H24).
+  - Ranking E2E vs AC on |V|: E2E fewer violating samples on case14 / case118 at H6 + H24, more at H1
+    (3.2 vs 3.0 %, 3.4 vs 0.03 %; CORRECTED 2026-11-17, was "slightly more … 3.4 vs 2.5 %"), more on case500 at
+    every H (gap narrows at H6 + H24).
   - 2026-11-17, **lost voltage control** (gen bus with a unit ≥ 1 MVAr Q range, |V| off its setpoint = units at their
     Q limit; corrgap 41954076, cb8522d), % samples (% buses), H1 / H6 / H24:
     - case14: AC 3 / 19 / 38 (1.0 / 6.4 / 12.3), E2E 38 / 32 / 34 (10.7 / 10.6 / 11.3), surrogate 17 / 25 / 38, DC 100 (50)
@@ -413,7 +422,8 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
     - Vm case500 [1e-3 p.u.] median 2.09 / 3.25 / 3.87 / –, P99 10.6 / 11.8 / 12.1 / – (DC: none); case14 AC only
       (median 1.79, P99 6.68); case118 < 100 violating elements in every arm.
   - 2026-11-16: **H=6 is not representative for E2E vs 2-step AC** (same data, all H; quantiles interpolated on the
-    violation_ccdf levels, max = P99.99 / top element; `violation_box_h<H>`). E2E / AC:
+    violation_ccdf levels, max = P99.99 / top element; v3 = Q limits OFF, before Q limits became main 2026-11-17 →
+    Qg part obsolete, thermal / |V| H-dependence not rechecked on v4; figures now `violation_box_<case>`). E2E / AC:
     - Holds at all H: DC worst on Qg (median 8–29 MVAr, flat over H) and case118 thermal; surrogate case500 Qg (P99
       ≈ 106 MVAr, flat) and thermal (median 2.9–3.9 %, above DC); E2E median > AC for Qg (1.4–4.9×) and case500 |V|
       (1.3–2.0×); case118 thermal % el E2E > AC (0.23 / 0.28 / 0.31 vs 0.20 / 0.23 / 0.24, H1 / H6 / H24).
@@ -448,6 +458,108 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
   7.6 / 26.9 / 46.8, case14 0.39 / 1.49 / 3.30 vs 0.56 / 2.37 / 3.70, case500 32.2 / 95.2 / 213.3 vs 36.3 / 112.9 /
   211.2 → E2E smaller in 8/9, exception case500 H24 (bias +47.3 vs +1.5 MW) = the one cell where its over-supply
   refund |R⁻| is larger (1.34 vs 1.27 %). |mean ΔP| E2E < AC in only 3/9 → the mean is not the reason.
+- 2026-11-17, **volume / allocation split + loss shift for all arms** (`exp1/generate_metrics/volume_alloc.py`, run as
+  diag copy from `<data>/tmp/volume_alloc/`, barnard 41965329, 202 configs → `exp1/results/combined/volume_alloc.csv`,
+  allocation column of table 8): per timestep e = P̂ − P* per generator (pre-PF, Q1 split),
+  volume |Σe|, allocation Σ|e| − |Σe|; loss shift ΣP̃ − ΣP* (ex-post v4 qlim, converged) = actual − optimal losses.
+  Gate: mean volume == ex-post mean |ΔP| in all configs. Table-8 selection, ML seed means, MW, H1 / H6 / H24:
+  - Volume == table 8; AC + E2E allocation == Q1 step 5 (AC ≤ 0.2 / ≤ 2.1, E2E case118 3.4–10.1, case500 47–95).
+  - DC allocation: case14 0, case118 529 / 515 / 492 (= Q1 Pg outlier), case500 76 / 62 / 48. DC loss shift: case14
+    +0.5, case118 +51, case500 +19–20 → DC's dispatch raises network losses on top of its under-supply.
+  - Surrogate allocation: case14 0.17, case118 18 / 15 / 14, case500 520 / 499 / 471; loss shift ≤ 3.6 (|.| ≤ 8).
+  - AC / E2E loss shift |mean| ≤ 2.3 (AC slightly negative throughout).
+  - Open exceptions of Q2: case14 H1 surrogate vs AC = same volume (1.12 / 1.11), loss shift ≈ 0, allocation 0.17 vs
+    0.00 → only measured difference is allocation. case500 surrogate vs DC: surrogate larger in volume (284–521 vs
+    206–469) and allocation (471–520 vs 48–76), smaller loss shift, yet lower gap → MW split does not explain it;
+    which MW are cheap or expensive (cost weighting) decides, not measured. Same for DC case118: ~500 MW misallocated,
+    gap 2.3–2.5 % (vs DC case14 1.3–1.6 % at 0 MW).
+- 2026-11-20, **allocation AFTER rebalancing: AC ≈ E2E on case118, E2E ≥ AC on case500 → misallocated MW do not
+  explain the thermal ranking** (`volume_alloc.py` + `rebalance()`, diag copy `<data>/tmp/postalloc/`, barnard
+  42286388, 206 configs incl. case500 E2E h6/h24 s1–s2 → `volume_alloc.csv` cols alloc_post_mw / alloc_conv_mw).
+  - P̃ per unit rebuilt analytically from the stored ΣP̃: ΣP̃ − ΣP̂ spread ∝ Pmax, units clamped at Pmin / Pmax drop
+    out. Check vs PF-solved P̃ (barnard 42286387, 300 samples × AC / DC / surrogate / E2E × H1 / H24 × case118 /
+    case500): max |Δ| 0.010 MW (= slackBusPMaxMismatch) everywhere; no P̂ outside limits; OLF useActiveLimits=true,
+    plausibleActivePowerLimit 10 000 MW > max Pmax 1182 MW → analytic P̃ exact.
+  - Split on e = P̃ − P* (converged): allocation_post = own allocation + network-blind rebalancing shift. Table
+    selection (AC = forecaster with lowest rebalanced gap; E2E seed mean), MW, H1 / H6 / H24, AC vs E2E, with thermal
+    % el.:
+    - case118: alloc_post 15.6 / 52.9 / 90.3 vs 15.2 / 41.7 / 92.2; thermal 0.197 / 0.228 / 0.238 vs 0.236 / 0.279 /
+      0.311 (E2E 3 seeds; post range 14.9–15.5, 41.5–42.0, 89.9–94.4).
+    - case500: alloc_post 108 / 333 / 562 vs 146 / 341 / 579; thermal 0.001 / 0.009 / 0.010 vs 0.004 / 0.005 / 0.006
+      (E2E 2 / 3 / 3 seeds).
+    - case14: ≤ 1.2 MW both, no thermal violations.
+  - → After rebalancing, the summed Pg error becomes misallocation (AC: 0.2–2.1 MW before → 16–90 after on case118);
+    it grows with H for both arms, like their thermal violations. The ARM difference is not explained by MW: case118
+    E2E more thermal at ≈ equal MW, case500 E2E fewer from H6 at ≥ MW. Which lines the misallocation loads (direction
+    vs binding line, e.g. PTDF-weighted) is not measured. Retracts the Q3 text claim "consistent with E2E's allocation
+    error" as the cause of its extra case118 thermal violations (pre-rebalancing allocation only).
+  - GT (phase1a, all 26 280 h, barnard 42282473): on lines loaded ≥ 0.999, |P|/|S| median 0.999, min 0.988 (case118)
+    / 0.94 (case500) → line loading ≈ active flow. case118 binding line = branch 154 (≥ 0.999 in 99.2 % of hours).
+
+- 2026-11-18, **Q3 seed check** (per-seed corrected_gap on expost_pf_v4_qlim, barnard 41954220, now in
+  `exp1/results/combined/seeds/`; seed means == corrected_gap_qlim.csv for shares / means, quantiles are pooled →
+  no per-seed std). E2E vs 2-step AC (deterministic), difference in E2E seed std (n = 3; case500 2 / 1 / 1 seeds):
+  - case14 |V| % samples: H1 3.21 ± 0.91 vs 2.97 (tie, AC inside the seed range); H6 / H24 all seeds below (4.0 / 9.3 std).
+  - case118 thermal % samples: all seeds above at every H, 1.2 / 2.0 / 5.3 std; at H1 one seed ties (36.78 vs 36.71).
+    Thermal P99 H24 all seeds above (10.4 / 9.9 / 8.5 vs 6.46). |V|: H1 all above (2.0 std), H6 all below (1.5 std),
+    H24 all below (28 std).
+  - case500 H1 (2 seeds): |V| and thermal above in both; diverged 0.05 / 0 vs 0. H6 / H24: 1 seed, no spread.
+  - Surrogate case500: frequencies strongly seed-dependent (|V| 8.5–10 % in s2 vs 30–32 % in s0 / s1; thermal 5–7 %
+    in s0 vs 0–0.8 % in s1 / s2) → "fewer |V| violations than AC" holds at H6 / H24 for all seeds, not at H1 (2 of 3
+    seeds above 24 %); larger |V| mean / P99 (3.4–7 std) and more divergence in all seeds.
+  - Tables 8 / 10 / 11 now print mean ± seed std (make_latex_tables, std only for > 1 seed and > 0).
+- 2026-11-20, **case500 E2E now 3 seeds at every H** (new: h1 s2 capella 4608590, h6 / h24 s1–s2 4590281–85; ex-post
+  qlim barnard 42143250 + 42326882; corrgap + per-seed + seed_stats 42326907; aggregate 42326946; volume_alloc row
+  h1 s2 via postalloc copy 42330065, overlap gate 0.0). Only E2E case500 rows changed. E2E vs 2-step AC (best fc):
+  - Pg RMSE: H1 3.22 ± 0.11 vs 3.11 → +3.7 % (was +5.8 %), seeds 3.28 / 3.29 / **3.10 → s2 below AC** (no longer
+    "all seeds worse"); H6 −15 % (was −17), H24 −10 % (was −11), all seeds better.
+  - Rebalanced gap: −9 / −16 / −11 % (was −7.4 / −21 / −13), all seeds better; no-refund: all seeds better.
+  - Q3 case500: same direction in all seeds (|V| % 64–73 vs AC 24–54, more diverged, thermal below AC xgb_tot).
+  - RMSE Pd: E2E worse than 2-step at every H (unchanged). Table 8 volume H1 66.1 → 64.3 MW, allocation 47.1 → 46.3.
+- 2026-11-22, **2-step error split: optimiser vs load-driven, nearly uncorrelated** (scratch diag
+  `<data>/tmp/opt_split/opt_split.py`, barnard 42623466; same forecaster: arm − truth = (arm − 2-step AC) +
+  (2-step AC − truth), exact; pooled timesteps × elements; sarima + xgb_tot, surrogate seeds 0–2 averaged):
+  - Optimiser part constant over H: DC Pg case118 45.6 / 45.7 / 46.0, case500 7.2; surrogate Pg case500 10.6 / 10.4 /
+    9.8, case118 1.9–1.7, case14 0.11–0.15; surrogate |V| case14 / 118 / 500 4 / 8 / 33 ×10⁻³ p.u. at every H.
+  - Cosine E[ab]/√(E[a²]E[b²]) within ±0.2 everywhere; cross term 2E[ab] ≤ 12 % of MSE(total) except case500 Pg
+    (DC −8…−14 %, surrogate −4…−23 %, slightly negative → total below √(a²+b²)). → "roughly uncorrelated" holds.
+  - MAE: a, b same sign in ~50 % of entries (0.47–0.54) → MAE(total) < MAE(a) + MAE(b) (e.g. DC case118 H24 11.1 vs 13.1).
+- 2026-11-21, **Q3 sources: oracle-load arms + violations per rebalanced volume** (scratch diag
+  `<data>/tmp/oracle_viol/oracle_viol.py`, barnard 42583492, expost_pf_v4_qlim, seeds 0–2 averaged; converged samples;
+  table forecaster per arm; % s = share of timesteps with ≥ 1 violation):
+  - Oracle load (forecaster `true` = optimiser error only) vs table forecaster, H1 / H6 / H24:
+    - DC: case500 |V| 52.5 vs 52.4 / 51.7 / 50.7 %, diverged 2.56 vs 2.49 / 2.43 / 2.53 %; case118 thermal 100 vs
+      99.6 / 95.8 / 88.9 %. Surrogate: case500 |V| 23.4 vs 23.3 / 23.3 / 23.5 %, diverged 0.62 vs 0.60 / 0.70 / 0.89 %;
+      case118 thermal 57.1 vs 53.6 / 53.1 / 52.3 %, |V| 0.59 vs 0.58–0.60 %. Thermal case500 grows with H (DC 2.6 → 5.6,
+      surrogate 1.7 → 2.7 %).
+    - AC: 0 everywhere except case500 |V| 0.71 % (GT floor, cf. label 3 / 640 in §7). Surrogate case14: 0 (its
+      case14 |V| violations are load-driven).
+  - → DC / surrogate violations on case118 / case500 are optimiser error; the load error adds little or nothing
+    (case118 slightly fewer) → why they barely grow with H. 2-step AC's violations are all load-driven.
+  - |ΔP| quintiles (ΔP = ΣP̂ − ΣP*, rebalanced volume), |V| % s lowest vs highest quintile: AC case14 H6 1.8 vs 43.4,
+    H24 19.9 vs 55.8; case118 H6 0.0 vs 17.2, H24 0.8 vs 39.1; case500 H1 1.0 vs 53.1, H6 / H24 flat (41–52, 63 → 52).
+    AC thermal case118 H1 15 vs 47, H6 / H24 ~40 → 47. E2E: no rise (|V| case500 H6 78 → 52, case118 H1 4.2 → 1.8;
+    thermal case118 H24 73 → 43).
+  - → AC's violations concentrate in timesteps with large |ΔP| (≈ summed Pd error for AC = size of its load-driven
+    error); E2E's do not depend on it. Does NOT separate the rebalancing from setpoints optimised for the wrong load
+    (|V| setpoints are not rebalanced). Within-arm, so load level may confound (not separated).
+  - Same in % el. (Q3 text metric; mean violating elements / element count: 14 / 118 / 500 buses, 186 case118 lines):
+    - oracle vs table forecaster: case500 |V| DC 0.87 vs 0.88–1.05 %, surrogate 0.16 vs 0.16–0.18 %; case118 thermal
+      DC 0.95 vs 0.86–0.95 %, surrogate 0.31 vs 0.28–0.29 %.
+    - |V| % el. lowest vs highest |ΔP| quintile: AC case14 H6 0.13 vs 7.3, H24 1.5 vs 10.7; case118 H6 0.000 vs 0.18,
+      H24 0.007 vs 0.53; case500 H1 0.005 vs 0.53, H6 0.12 vs 0.79, H24 0.25 vs 1.16 (rises in every cell with
+      violations). E2E within ~2× (case118 H1 0.064 → 0.031, case14 H6 1.0 → 1.2, case500 H24 0.49 → 0.81).
+- 2026-11-22, **arm ranking: Pg RMSE → thermal carries over, gap / |V| RMSE → violations do not** (local, from
+  corrected_gap_qlim.csv + case118_combined.csv; expected violation = % el. / 100 × mean per violating element, 0 if
+  none; Q3 rows = best fc by rebalanced gap, RMSE rows = best fc per metric; ML seeds averaged; per (case, H) rank of
+  AC / surrogate / E2E, DC left out (no |V| forecast; case-file Vm → 0 |V| violations on case14 / 118); thermal 6 cells
+  (case14 none)):
+  - Pg RMSE vs gap: same ranking 7/9. Pg RMSE vs thermal: 4/6 (differs case118 H1 / H6: E2E best Pg + gap, AC lowest
+    thermal). Gap vs thermal: 2/6 (case500 H6 / H24).
+  - |V| RMSE vs |V| violation: 1/9 (case500 H1), mean Kendall τ −0.11; gap vs |V|: 0/9, τ −0.41; surrogate lowest |V|
+    violation in 5/9 despite worst |V| RMSE in 8/9.
+  - With DC (thermal): DC worst in all 6 cells, as in Pg RMSE (case14 / 118) and gap (all).
+  - Caveat: 3 arms per cell → τ coarse; no seed spread used.
 
 ## 9. Dispatch structure: why E2E barely beats 2-step on Pg (2026-10-13, `exp1/generate_metrics/dispatch_diag.py`)
 
@@ -607,11 +719,15 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
     case500 114.7/116.9/91.3, 321.0/327.3/277.9, 575.4/586.5/532.5 → the route passes the summed Pd error on 1:1
     (+2–7 %, losses), the Pg output damps it (−1 to −41 %), fading with H.
   - 2026-11-08, **Pd RMSE domain**: logged RMSE Pd (compare.py, E2E/surrogate logs, dispatch_diag) pools ALL buses,
-    zero-load buses count with their error (2-step: exactly 0; E2E: small nonzero predictions). Load buses only (true
+    zero-load buses count with their error (~~2-step: exactly 0~~ RETRACTED, see below; E2E: small nonzero predictions). Load buses only (true
     Pd > 1e-3 MW; datakit stores zero-load buses as ~1e-7 MW noise, dumps as exact 0; 3 / 19 / 219 zero-load buses),
     2-step forecast vs E2E s0, h1/h6/h24: case14 0.24/1.05/1.68 vs 0.31/0.85/1.63; case118 0.36/1.58/2.36 vs
     0.71/1.52/2.46; case500 0.52/2.29/3.51 vs 0.81/2.14/3.44 → on load buses E2E is worse only at h1 (all grids)
     and case118 h24; at case500 h6/h24 the all-bus "E2E slightly worse" comes from its zero-load-bus predictions.
+    - 2026-11-26, RETRACTED '2-step exactly 0 at zero-load buses' (measured on all forecast files, 3 grids x h1/6/24,
+      barnard->romeo job 9541791): SNaive / SARIMA ~1e-6 MW (= datakit noise level; SARIMA case500 max 1.3e-5),
+      XGB+D (`xgb_totlag/A2`, thesis XGB) nonzero: per-bus mean |pred| h1/h6/h24 case14 0.016/0.037/0.15, case118
+      0.038/0.10/0.16, case500 0.017/0.042/0.075 MW (max 0.07-1.39 MW). No forecaster or E2E output is masked.
   - 2026-11-14, **MAE ≠ RMSE ranking** (combined CSV, E2E vs best 2-step; Pd: best forecaster per metric, Pg: 2-step AC,
     best forecaster per metric; ML arms mean over seeds, E2E case500 1 seed). E2E vs 2-step in %, h1/h6/h24:
     - Pd RMSE case14 +48/−12/−2, case118 +135/−4/+7, case500 +76/+5/+1; Pd MAE +145/+19/+6, +253/+30/+20,
@@ -649,7 +765,7 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
     h24 −11 / +13 (flip at h6, h24);
     case14/118 same sign (e.g. case118 h6 −24 / −24). Pd: E2E worse under MAE in 9/9 (RMSE better in 3/9: case14 h6/h24,
     case118 h6; e.g. case118 h1 +135 / +253). Vm same verdict 9/9, Va 8/9 (flip case500 h24).
-    Hypothesis (unverified): 2-step AC has exactly zero error on units pinned at limits (and zero-load buses for Pd,
+    Hypothesis (unverified): 2-step AC has exactly zero error on units pinned at limits (and zero-load buses for Pd [Pd part not true for XGB, see 2026-11-26 retraction],
     pooled in the logged metrics) and concentrates its error on few marginal units; E2E spreads small errors over all
     → MAE counts the many small errors, RMSE the few large ones. Check: share of units / buses with |error| > tol.
   - 2026-11-14, combined CSV re-aggregated with seed std (romeo 9483097, command now in CLAUDE.md): 6314/6367 rows
@@ -679,7 +795,8 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
     (best forecaster per metric, seed means): |V| [1e-3 p.u.] case14 0.30/1.04/1.72 vs 2.29/3.70/6.42, case118
     0.27/0.89/1.40 vs 4.12/4.46/7.35, case500 0.79/2.41/3.67 vs 4.91/4.92/6.04; θ [deg] case14 0.07/0.29/0.49 vs
     0.18/0.41/0.65, case118 0.09/0.36/0.59 vs 0.43/0.55/0.73, case500 0.45/1.31/1.99 vs 1.24/1.82/1.96. 2-step AC grows
-    ×4.4–6.7 H1→H24 (load error ×6.6–7.1; Qd ∝ Pd, so |V| follows the load), E2E only ×1.2–3.5 → E2E's voltage error
+    ×4.4–6.7 H1→H24 (load error ×6.6–7.1; Qd ∝ Pd, so |V| follows the load), E2E only ×1.2–3.5 (both ranges pool |V|
+    and θ; 2026-11-17: |V| alone AC ×4.6–5.7, E2E ×1.2–2.8, from the rounded values above) → E2E's voltage error
     is dominated by learning the physics (already 2.3–4.9e-3 p.u. at H1), 2-step AC's by the (small) load error.
     Surrogate |V| +166 … +4094 % vs 2-step AC.
   - 2026-11-16, naive baselines on the final GT test hours (≥ 22338 of 26280, all buses pooled; romeo 9491728,
@@ -700,6 +817,11 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
     2.2e-5 / 2.5e-5 / 1.8e-4 p.u.², θ 1.3e-3 / 1.8e-3 / 3.1e-3 rad² → θ carries ~59 / 71 / 17× the loss scale of |V|
     (case14 / 118 / 500) at equal relative error. case500 (lowest ratio) is where E2E |V| beats SNaive → consistent with
     "|V| under-weighted in the loss"; not a controlled test (no loss-scaling ablation).
+  - 2026-11-19, same loss scale for Pd / Pg (romeo 9513197, `<data>/notes/loss_scale_2026-11-19.py`, GT test hours,
+    MW / baseMVA 100; reproduces the |V| / θ values above): Pd 2.7e-3 / 6.5e-3 / 1.0e-2, Pg (all gens, as in the
+    loss) 3.6e-2 / 0.14 / 8.1e-2 p.u.² → ratio to |V|: θ 60 / 71 / 17, Pd 123 / 257 / 54, Pg 1650 / 5580 / 439
+    (case14 / 118 / 500). Pg in-service only (max_p_mw > 0; 2/5, 19/54, 224/224 gens): 4130 / 15900 / 439.
+    → |V| is the smallest term by 2–4 orders of magnitude vs Pg.
   - 2026-11-14, Pg significance E2E vs 2-step AC (deterministic): one-sample t-test over E2E seeds, n = 3, df = 2,
     significant at 5 % if |diff| > 4.30/√3 = 2.48 seed std. case14 / case118: diff = 12.3 / 18.9 / 3.3 and 5.2 / 28.4 /
     0.5 std (h1 / h6 / h24) → all significant except case118 h24 (+1.6 %, p = 0.52). case500: 2 / 1 / 1 seeds, not
@@ -707,3 +829,39 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
     Covers training randomness only, not test-set sampling (no block bootstrap).
   - Bug fixed on the way: 2-step ΔD was summed over all forecast samples, Pg over OPF-solved ones (case500 h6/h24
     sarima: 6 no_dispatch) → ΔD now on the solved samples only; affects dD_abs_mw there by ≤ 6/23604 samples.
+- 2026-11-18, **GT |V| at limits** (voltage counterpart of the binding-line share above; barnard 42083321,
+  `<data>/tmp/vm_limits/vm_limits.py` via expost_pf.load_truth, 26280 h / 3942 test h; at limit = within TOL_REL
+  1e-3 of Vmin / Vmax; limits case14 / case118 0.94–1.06, case500 0.90–1.10):
+  - ≥ 1 bus at a |V| limit in 100 % of the hours on all three grids, almost always the upper one (case500: lower limit
+    in 0.7–1.4 % of the hours, never on case14 / case118). Distance to the limit ~1e-8 p.u. (IPOPT: exactly binding).
+  - Buses at a limit per hour (all / test): case14 1.7 / 1.9 of 14, case118 6.1 / 6.6 of 118 (5.2 / 5.6 %), case500
+    7.8 / 8.5 of 500 (1.6 / 1.7 %); buses ever at a limit 29 / 14 / 9–16 %.
+  - → voltage limits bind in every hour on every grid (explains why |V| violations occur everywhere in Q3), but NOT why
+    case500 has more widespread |V| violations than case118 (case118 has relatively more buses at the limit). Lines:
+    binding-line share (99.9 % vs 7 % of hours) does match the thermal difference. Q3 |V| grid difference open;
+    candidate (unverified): more generator buses lose voltage control on case500 (§7 2026-11-17 lost-control shares).
+- 2026-11-18, **|V| limits by bus type** (barnard 42089403, `<data>/tmp/vm_limits/vm_limits_split.py`; gen bus =
+  in-service generator in the case file; ex-post = v4 qlim element files, table selection, ML seeds pooled):
+  - GT buses at a |V| limit per hour (all / test), gen vs other: case14 1.6 / 1.8 of 5 vs 0.10 / 0.15 of 9 (other in
+    10–15 % of hours); case118 4.4 / 4.8 of 54 (every hour) vs 1.7 of 64 (every hour); case500 0.8 / 1.1 of 113 (in
+    17–23 % of hours) vs 7.0 / 7.4 of 387 (every hour). Within 5e-3 p.u.: other buses case118 7.0 %, case500 2.3–2.5 %.
+  - Ex-post |V| violations at gen buses (share of violating element-timestep pairs): case14 53–99 % (PV→PQ switching
+    dominates there), case118 0–7 %, case500 0.7–11 %, all arms + H → on case118 / case500 violations are at
+    uncontrolled buses. % samples recomputed here == table 10 (surrogate case500 H6 23.25 pooled vs 23.29 seed mean).
+  - → case500 has ~4× more uncontrolled buses at the limit per hour (7 vs 1.7; fits its higher % samples), but per
+    grid size the same share (≈ 1.4 % of all buses) and fewer near the limit; per at-limit bus, case500's are violated
+    far more often (AC H24 0.61 vs 0.13 % el.) → sensitivity of uncontrolled |V| to errors, not measured; stays open.
+- 2026-11-18, **|V| setpoint margin: 2-step AC on the limit, E2E inside** (barnard 42102084,
+  `<data>/tmp/vm_limits/vm_margin.py`; generator buses = setpoints of the ex-post PF; AC = table forecaster, E2E seeds
+  pooled; at upper = V >= Vmax (1 - 1e-3)). Share at the upper limit, GT / AC / E2E (H1 / H6 / H24):
+  case14 35.8 % / 35.9–36.1 % / 2.8 / 0.67 / 0 %; case118 8.9 % / 8.9 % / 0 / 0.0005 / 0 %; case500 1.0 % / 0.95–0.99 % /
+  0.11 / 0.07 / 0 %. No setpoint above Vmax in any arm. Margin Vmax − V, P10 [1e-3 p.u.]: AC ≈ GT (case14 ~0, case118
+  1.9–2.0, case500 21–22); E2E case14 1.5 / 2.4 / 4.8, case118 7.0 / 7.3 / 11.4, case500 26 / 26 / 28 (mean margin
+  case500 flat 0.064).
+  - → AC's setpoints are exact OPF solutions and sit on the binding upper |V| limit as often as the optimum, at every H;
+    E2E's expected state lies inside (theory Scope: averaging over states at / below the limit) with a margin that
+    grows with H. Consistent with E2E's falling |V| violations on case118 (largest margin jump at H24) and the flat
+    ones on case500 (margin barely grows). Not measured: link from generator-setpoint margin to load-bus violations
+    (≥ 89 % of the case118 / case500 violations, bus-type entry above).
+  - Side note: E2E case500 state dumps now exist for h6 / h24 s1–s2 (new seeds, memory case500-e2e-seeds); h1 s2 not
+    found; ex-post / tables still on 2 / 1 / 1 seeds.

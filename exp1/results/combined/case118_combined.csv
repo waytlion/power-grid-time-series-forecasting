@@ -4635,59 +4635,59 @@ case500_goc,1,dc,xgb_tot,vm viol. count,0.0,,1
 case500_goc,1,dc,xgb_tot,vm viol. max,0.0,,1
 case500_goc,1,dc,xgb_tot,vm viol. mean,0.0,,1
 case500_goc,1,dc,xgb_tot,vm viol. rate,0.0,,1
-case500_goc,1,e2e,none,Generator Pg MAE,0.6622210144996643,0.002344292007872948,2
-case500_goc,1,e2e,none,Generator Pg RMSE,3.285660696814881,0.009352692151464557,2
-case500_goc,1,e2e,none,MAE Pd,0.44586868584156036,0.03817296967877156,2
-case500_goc,1,e2e,none,MAE Qd,0.0829495713114738,0.0007055066339359437,2
-case500_goc,1,e2e,none,Mean Optimality Gap,0.489702969789505,0.005640302001970374,2
-case500_goc,1,e2e,none,Pg bus MAE,0.22314463067054746,0.0008106224757023151,2
-case500_goc,1,e2e,none,Pg bus RMSE,2.2442584680649467,0.02008911072166062,2
-case500_goc,1,e2e,none,Qg MAE,0.32972114276885983,0.0053412707861351305,2
-case500_goc,1,e2e,none,Qg RMSE,1.1314727939734714,0.019975552688369036,2
-case500_goc,1,e2e,none,RMSE Pd,0.6923698782920837,0.017315611242215704,2
-case500_goc,1,e2e,none,RMSE Qd,0.17877271771430964,0.0006346472448770914,2
-case500_goc,1,e2e,none,Residual P (MAE),1.7639787793159485,0.03714123590064919,2
-case500_goc,1,e2e,none,Residual Q (MAE),0.8357930481433868,0.055900418851211525,2
-case500_goc,1,e2e,none,Training time model-only per sample (s),0.09978918558070735,0.0001339661518611099,2
-case500_goc,1,e2e,none,Va MAE,0.675929621803653,0.010454803237370077,2
-case500_goc,1,e2e,none,Va RMSE,1.2440147233927004,0.004032392219379435,2
-case500_goc,1,e2e,none,Vm MAE,0.00350076740910295,1.3070074568711827e-05,2
-case500_goc,1,e2e,none,Vm RMSE,0.004905293248745951,2.994837141614539e-05,2
-case500_goc,1,e2e,none,angle scenario viol. rate,0.0,0.0,2
-case500_goc,1,e2e,none,angle viol. count,0.0,0.0,2
-case500_goc,1,e2e,none,angle viol. max,0.0,0.0,2
-case500_goc,1,e2e,none,angle viol. mean,0.0,0.0,2
-case500_goc,1,e2e,none,angle viol. rate,0.0,0.0,2
-case500_goc,1,e2e,none,full_pipeline_infer_s,0.0472027428631996,0.003151301790578124,2
-case500_goc,1,e2e,none,full_pipeline_infer_total_min,3.0949265070637915,0.20662035406890708,2
-case500_goc,1,e2e,none,fully feasible scenario viol. rate,1.0,0.0,2
-case500_goc,1,e2e,none,opf_step_infer_s,0.0472027428631996,0.003151301790578124,2
-case500_goc,1,e2e,none,opf_step_infer_total_min,3.094926507063792,0.20662035406890708,2
-case500_goc,1,e2e,none,pg scenario viol. rate,0.0,0.0,2
-case500_goc,1,e2e,none,pg viol. count,0.0,0.0,2
-case500_goc,1,e2e,none,pg viol. max,0.0,0.0,2
-case500_goc,1,e2e,none,pg viol. mean,0.0,0.0,2
-case500_goc,1,e2e,none,pg viol. rate,0.0,0.0,2
-case500_goc,1,e2e,none,qg scenario viol. rate,1.0,0.0,2
-case500_goc,1,e2e,none,qg viol. count,50977.0,1968.5852788233483,2
-case500_goc,1,e2e,none,qg viol. max,22.117656707763672,1.4361326209970597,2
-case500_goc,1,e2e,none,qg viol. mean,0.07640542497069425,0.009300334731872698,2
-case500_goc,1,e2e,none,qg viol. rate,0.11467307925910261,0.004428344855656673,2
-case500_goc,1,e2e,none,thermal scenario viol. rate,0.08248601931875946,0.02318677548883189,2
-case500_goc,1,e2e,none,thermal viol. count,608.5,217.08178182427008,2
-case500_goc,1,e2e,none,thermal viol. max,12.041412353515625,2.680178113920031,2
-case500_goc,1,e2e,none,thermal viol. mean,0.0008586208087106499,0.0005968238817159837,2
-case500_goc,1,e2e,none,thermal viol. rate,0.0002124686447258,7.579798188805671e-05,2
-case500_goc,1,e2e,none,total_pd_pred,48703698.0,278880.0860728496,2
-case500_goc,1,e2e,none,total_pd_true,48851158.0,2.8284271247461903,2
-case500_goc,1,e2e,none,total_pg_pred,49618946.0,18070.820900003408,2
-case500_goc,1,e2e,none,total_pg_true,49625576.0,0.0,2
-case500_goc,1,e2e,none,train_time_min,1527.1071700034256,2.050128677313587,2
-case500_goc,1,e2e,none,vm scenario viol. rate,0.0,0.0,2
-case500_goc,1,e2e,none,vm viol. count,0.0,0.0,2
-case500_goc,1,e2e,none,vm viol. max,0.0,0.0,2
-case500_goc,1,e2e,none,vm viol. mean,0.0,0.0,2
-case500_goc,1,e2e,none,vm viol. rate,0.0,0.0,2
+case500_goc,1,e2e,none,Generator Pg MAE,0.6472018361091614,0.0260667414742683,3
+case500_goc,1,e2e,none,Generator Pg RMSE,3.2224520438784854,0.10968016157601693,3
+case500_goc,1,e2e,none,MAE Pd,0.43104133009910583,0.03725774069892193,3
+case500_goc,1,e2e,none,MAE Qd,0.08063047875960665,0.004047646303426367,3
+case500_goc,1,e2e,none,Mean Optimality Gap,0.47625550627708435,0.023630686153609057,3
+case500_goc,1,e2e,none,Pg bus MAE,0.2179202122688293,0.009067094204191927,3
+case500_goc,1,e2e,none,Pg bus RMSE,2.182396776366097,0.1080851186996809,3
+case500_goc,1,e2e,none,Qg MAE,0.3327794879277547,0.006505767605610989,3
+case500_goc,1,e2e,none,Qg RMSE,1.127427778364555,0.015766984696892198,3
+case500_goc,1,e2e,none,RMSE Pd,0.6775351365407308,0.028462675292982836,3
+case500_goc,1,e2e,none,RMSE Qd,0.17416740457216892,0.007989250025768207,3
+case500_goc,1,e2e,none,Residual P (MAE),1.7810953855514526,0.039606443026075126,3
+case500_goc,1,e2e,none,Residual Q (MAE),0.8475384910901388,0.04445553625721611,3
+case500_goc,1,e2e,none,Training time model-only per sample (s),0.09982231783615186,0.00011075515326502167,3
+case500_goc,1,e2e,none,Va MAE,0.6758001640434177,0.007396062013065957,3
+case500_goc,1,e2e,none,Va RMSE,1.240091671372736,0.007368928345390205,3
+case500_goc,1,e2e,none,Vm MAE,0.0033906228534566333,0.00019099969329867912,3
+case500_goc,1,e2e,none,Vm RMSE,0.004728378013139367,0.00030715705143206186,3
+case500_goc,1,e2e,none,angle scenario viol. rate,0.0,0.0,3
+case500_goc,1,e2e,none,angle viol. count,0.0,0.0,3
+case500_goc,1,e2e,none,angle viol. max,0.0,0.0,3
+case500_goc,1,e2e,none,angle viol. mean,0.0,0.0,3
+case500_goc,1,e2e,none,angle viol. rate,0.0,0.0,3
+case500_goc,1,e2e,none,full_pipeline_infer_s,0.04632939631973467,0.00269324229184767,3
+case500_goc,1,e2e,none,full_pipeline_infer_total_min,3.0376640853639394,0.17658691960214726,3
+case500_goc,1,e2e,none,fully feasible scenario viol. rate,1.0,0.0,3
+case500_goc,1,e2e,none,opf_step_infer_s,0.04632939631973467,0.00269324229184767,3
+case500_goc,1,e2e,none,opf_step_infer_total_min,3.03766408536394,0.17658691960214742,3
+case500_goc,1,e2e,none,pg scenario viol. rate,0.0,0.0,3
+case500_goc,1,e2e,none,pg viol. count,0.0,0.0,3
+case500_goc,1,e2e,none,pg viol. max,0.0,0.0,3
+case500_goc,1,e2e,none,pg viol. mean,0.0,0.0,3
+case500_goc,1,e2e,none,pg viol. rate,0.0,0.0,3
+case500_goc,1,e2e,none,qg scenario viol. rate,1.0,0.0,3
+case500_goc,1,e2e,none,qg viol. count,48573.666666666664,4389.270706317092,3
+case500_goc,1,e2e,none,qg viol. max,20.17205810546875,3.519559662273366,3
+case500_goc,1,e2e,none,qg viol. mean,0.07338204890862274,0.008406576086645497,3
+case500_goc,1,e2e,none,qg viol. rate,0.10926676594487507,0.009873691813860322,3
+case500_goc,1,e2e,none,thermal scenario viol. rate,0.0712591086256566,0.02543509091624146,3
+case500_goc,1,e2e,none,thermal viol. count,518.0,219.39234261933575,3
+case500_goc,1,e2e,none,thermal viol. max,11.3538818359375,2.2382519963068725,3
+case500_goc,1,e2e,none,thermal viol. mean,0.0006726555743908334,0.0005308941307079409,3
+case500_goc,1,e2e,none,thermal viol. rate,0.00018086895311086667,7.66047554635334e-05,3
+case500_goc,1,e2e,none,total_pd_pred,48773214.666666664,231051.40561644034,3
+case500_goc,1,e2e,none,total_pd_true,48851157.333333336,2.3094010772962026,3
+case500_goc,1,e2e,none,total_pg_pred,49615066.666666664,14436.930606377671,3
+case500_goc,1,e2e,none,total_pg_true,49625576.0,0.0,3
+case500_goc,1,e2e,none,train_time_min,1527.6142039525782,1.6949230287984132,3
+case500_goc,1,e2e,none,vm scenario viol. rate,0.0,0.0,3
+case500_goc,1,e2e,none,vm viol. count,0.0,0.0,3
+case500_goc,1,e2e,none,vm viol. max,0.0,0.0,3
+case500_goc,1,e2e,none,vm viol. mean,0.0,0.0,3
+case500_goc,1,e2e,none,vm viol. rate,0.0,0.0,3
 case500_goc,1,surrogate,sarima,Generator Pg MAE,4.702777067820231,0.30855871193572243,3
 case500_goc,1,surrogate,sarima,Generator Pg RMSE,10.854357218920464,1.1391487544332612,3
 case500_goc,1,surrogate,sarima,MAE Pd,0.1701291225206906,0.0,3
@@ -5344,59 +5344,59 @@ case500_goc,24,dc,xgb_tot,vm viol. count,0.0,,1
 case500_goc,24,dc,xgb_tot,vm viol. max,0.0,,1
 case500_goc,24,dc,xgb_tot,vm viol. mean,0.0,,1
 case500_goc,24,dc,xgb_tot,vm viol. rate,0.0,,1
-case500_goc,24,e2e,none,Generator Pg MAE,2.776452779769897,,1
-case500_goc,24,e2e,none,Generator Pg RMSE,11.363639776055953,,1
-case500_goc,24,e2e,none,MAE Pd,1.445537805557251,,1
-case500_goc,24,e2e,none,MAE Qd,0.3050116598606109,,1
-case500_goc,24,e2e,none,Mean Optimality Gap,2.8325953483581543,,1
-case500_goc,24,e2e,none,Pg bus MAE,0.9385816421508788,,1
-case500_goc,24,e2e,none,Pg bus RMSE,7.203245863953451,,1
-case500_goc,24,e2e,none,Qg MAE,0.6600874290466309,,1
-case500_goc,24,e2e,none,Qg RMSE,2.503828032368403,,1
-case500_goc,24,e2e,none,RMSE Pd,2.658121347427368,,1
-case500_goc,24,e2e,none,RMSE Qd,0.7411418557167053,,1
-case500_goc,24,e2e,none,Residual P (MAE),3.257462501525879,,1
-case500_goc,24,e2e,none,Residual Q (MAE),1.103317379951477,,1
-case500_goc,24,e2e,none,Training time model-only per sample (s),0.1031720275413536,,1
-case500_goc,24,e2e,none,Va MAE,1.1199287132307991,,1
-case500_goc,24,e2e,none,Va RMSE,1.962227384395549,,1
-case500_goc,24,e2e,none,Vm MAE,0.0043811416355893,,1
-case500_goc,24,e2e,none,Vm RMSE,0.0060418450654821,,1
-case500_goc,24,e2e,none,angle scenario viol. rate,0.0,,1
-case500_goc,24,e2e,none,angle viol. count,0.0,,1
-case500_goc,24,e2e,none,angle viol. max,0.0,,1
-case500_goc,24,e2e,none,angle viol. mean,0.0,,1
-case500_goc,24,e2e,none,angle viol. rate,0.0,,1
-case500_goc,24,e2e,none,full_pipeline_infer_s,0.0016152646643205,,1
-case500_goc,24,e2e,none,full_pipeline_infer_total_min,2.5398421581776347,,1
-case500_goc,24,e2e,none,fully feasible scenario viol. rate,1.0,,1
-case500_goc,24,e2e,none,opf_step_infer_s,0.0016152646643205,,1
-case500_goc,24,e2e,none,opf_step_infer_total_min,2.5398421581776347,,1
-case500_goc,24,e2e,none,pg scenario viol. rate,0.0009221572119053,,1
-case500_goc,24,e2e,none,pg viol. count,87.0,,1
-case500_goc,24,e2e,none,pg viol. max,6.103515625e-05,,1
-case500_goc,24,e2e,none,pg viol. mean,3.3009207704816587e-10,,1
-case500_goc,24,e2e,none,pg viol. rate,5.392732233364723e-06,,1
-case500_goc,24,e2e,none,qg scenario viol. rate,1.0,,1
-case500_goc,24,e2e,none,qg viol. count,1800734.0,,1
-case500_goc,24,e2e,none,qg viol. max,23.269554138183597,,1
-case500_goc,24,e2e,none,qg viol. mean,0.196424542868509,,1
-case500_goc,24,e2e,none,qg viol. rate,0.1689105731688739,,1
-case500_goc,24,e2e,none,thermal scenario viol. rate,0.0826549648096328,,1
-case500_goc,24,e2e,none,thermal viol. count,15142.0,,1
-case500_goc,24,e2e,none,thermal viol. max,33.860748291015625,,1
-case500_goc,24,e2e,none,thermal viol. mean,0.0011844176640242,,1
-case500_goc,24,e2e,none,thermal viol. rate,0.000220463946297,,1
-case500_goc,24,e2e,none,total_pd_pred,1169061248.0,,1
-case500_goc,24,e2e,none,total_pd_true,1172528640.0,,1
-case500_goc,24,e2e,none,total_pg_pred,1195583232.0,,1
-case500_goc,24,e2e,none,total_pg_true,1191124992.0,,1
-case500_goc,24,e2e,none,train_time_min,1545.9502950851515,,1
-case500_goc,24,e2e,none,vm scenario viol. rate,0.0,,1
-case500_goc,24,e2e,none,vm viol. count,0.0,,1
-case500_goc,24,e2e,none,vm viol. max,0.0,,1
-case500_goc,24,e2e,none,vm viol. mean,0.0,,1
-case500_goc,24,e2e,none,vm viol. rate,0.0,,1
+case500_goc,24,e2e,none,Generator Pg MAE,2.8650994300842285,0.07856330106602837,3
+case500_goc,24,e2e,none,Generator Pg RMSE,11.471435839604064,0.1157879184719399,3
+case500_goc,24,e2e,none,MAE Pd,1.5526748895645142,0.10085501508451125,3
+case500_goc,24,e2e,none,MAE Qd,0.32274589935938514,0.017930791518542967,3
+case500_goc,24,e2e,none,Mean Optimality Gap,2.8833652337392173,0.053959147571122565,3
+case500_goc,24,e2e,none,Pg bus MAE,0.967520268758138,0.02585029448794032,3
+case500_goc,24,e2e,none,Pg bus RMSE,7.271589247420365,0.07484592641424316,3
+case500_goc,24,e2e,none,Qg MAE,0.7088737010955811,0.0446959679797379,3
+case500_goc,24,e2e,none,Qg RMSE,2.6043140286437,0.11331847895569207,3
+case500_goc,24,e2e,none,RMSE Pd,2.7643115520477295,0.1013602084048446,3
+case500_goc,24,e2e,none,RMSE Qd,0.770223061243693,0.028885254413199432,3
+case500_goc,24,e2e,none,Residual P (MAE),3.197272698084513,0.07275450562327473,3
+case500_goc,24,e2e,none,Residual Q (MAE),1.2608205874760945,0.14013115580220248,3
+case500_goc,24,e2e,none,Training time model-only per sample (s),0.1038057009361673,0.0005879693141227916,3
+case500_goc,24,e2e,none,Va MAE,1.1560383586012195,0.042976307648257286,3
+case500_goc,24,e2e,none,Va RMSE,2.001427468420499,0.039569807082958104,3
+case500_goc,24,e2e,none,Vm MAE,0.004823952591667533,0.00043728407643794974,3
+case500_goc,24,e2e,none,Vm RMSE,0.0065541769989834004,0.0005008378388363465,3
+case500_goc,24,e2e,none,angle scenario viol. rate,0.0,0.0,3
+case500_goc,24,e2e,none,angle viol. count,0.0,0.0,3
+case500_goc,24,e2e,none,angle viol. max,0.0,0.0,3
+case500_goc,24,e2e,none,angle viol. mean,0.0,0.0,3
+case500_goc,24,e2e,none,angle viol. rate,0.0,0.0,3
+case500_goc,24,e2e,none,full_pipeline_infer_s,0.0017246865723752,0.00010210891363668472,3
+case500_goc,24,e2e,none,full_pipeline_infer_total_min,2.711897166402842,0.16055605580231314,3
+case500_goc,24,e2e,none,fully feasible scenario viol. rate,1.0,0.0,3
+case500_goc,24,e2e,none,opf_step_infer_s,0.0017246865723752,0.00010210891363668472,3
+case500_goc,24,e2e,none,opf_step_infer_total_min,2.711897166402842,0.16055605580231314,3
+case500_goc,24,e2e,none,pg scenario viol. rate,0.00040631448034139997,0.00047073432977544073,3
+case500_goc,24,e2e,none,pg viol. count,38.333333333333336,44.41095960833692,3
+case500_goc,24,e2e,none,pg viol. max,4.0690104166666664e-05,3.5238663890968374e-05,3
+case500_goc,24,e2e,none,pg viol. mean,1.4597195002225482e-10,1.68320103935982e-10,3
+case500_goc,24,e2e,none,pg viol. rate,2.376108072172196e-06,2.7528323378682444e-06,3
+case500_goc,24,e2e,none,qg scenario viol. rate,1.0,0.0,3
+case500_goc,24,e2e,none,qg viol. count,1380124.0,370153.25138515263,3
+case500_goc,24,e2e,none,qg viol. max,23.66800371805827,1.7297497190078073,3
+case500_goc,24,e2e,none,qg viol. mean,0.14497775154939344,0.04487239084303057,3
+case500_goc,24,e2e,none,qg viol. rate,0.12945695248943984,0.03472072935357936,3
+case500_goc,24,e2e,none,thermal scenario viol. rate,0.07081884733881677,0.010316476502624395,3
+case500_goc,24,e2e,none,thermal viol. count,12648.333333333334,2164.7471753840755,3
+case500_goc,24,e2e,none,thermal viol. max,30.979685465494793,4.695933713687779,3
+case500_goc,24,e2e,none,thermal viol. mean,0.0008685826918373333,0.0002741717051650074,3
+case500_goc,24,e2e,none,thermal viol. rate,0.00018415674816713335,3.151820796594166e-05,3
+case500_goc,24,e2e,none,total_pd_pred,1178142848.0,20607303.43727136,3
+case500_goc,24,e2e,none,total_pd_true,1172528640.0,0.0,3
+case500_goc,24,e2e,none,total_pg_pred,1194034176.0,1348173.8040594023,3
+case500_goc,24,e2e,none,total_pg_true,1191125077.3333333,73.90083447347848,3
+case500_goc,24,e2e,none,train_time_min,1425.3701395698283,112.19086104791803,3
+case500_goc,24,e2e,none,vm scenario viol. rate,0.0,0.0,3
+case500_goc,24,e2e,none,vm viol. count,0.0,0.0,3
+case500_goc,24,e2e,none,vm viol. max,0.0,0.0,3
+case500_goc,24,e2e,none,vm viol. mean,0.0,0.0,3
+case500_goc,24,e2e,none,vm viol. rate,0.0,0.0,3
 case500_goc,24,surrogate,sarima,Generator Pg MAE,6.518423239390056,0.29760429018258827,3
 case500_goc,24,surrogate,sarima,Generator Pg RMSE,16.82036596225812,0.22083961500385343,3
 case500_goc,24,surrogate,sarima,MAE Pd,1.4197945130842928,0.0,3
@@ -6053,59 +6053,59 @@ case500_goc,6,dc,xgb_tot,vm viol. count,0.0,,1
 case500_goc,6,dc,xgb_tot,vm viol. max,0.0,,1
 case500_goc,6,dc,xgb_tot,vm viol. mean,0.0,,1
 case500_goc,6,dc,xgb_tot,vm viol. rate,0.0,,1
-case500_goc,6,e2e,none,Generator Pg MAE,1.506243109703064,,1
-case500_goc,6,e2e,none,Generator Pg RMSE,6.839519429864509,,1
-case500_goc,6,e2e,none,MAE Pd,0.9937564730644226,,1
-case500_goc,6,e2e,none,MAE Qd,0.1943720281124115,,1
-case500_goc,6,e2e,none,Mean Optimality Gap,1.3952341079711914,,1
-case500_goc,6,e2e,none,Pg bus MAE,0.509026912689209,,1
-case500_goc,6,e2e,none,Pg bus RMSE,4.416801417952249,,1
-case500_goc,6,e2e,none,Qg MAE,0.5305726556777954,,1
-case500_goc,6,e2e,none,Qg RMSE,1.881558755776824,,1
-case500_goc,6,e2e,none,RMSE Pd,1.7970433235168457,,1
-case500_goc,6,e2e,none,RMSE Qd,0.465820163488388,,1
-case500_goc,6,e2e,none,Residual P (MAE),2.9158411026000977,,1
-case500_goc,6,e2e,none,Residual Q (MAE),1.1175581216812134,,1
-case500_goc,6,e2e,none,Training time model-only per sample (s),0.1009057223819791,,1
-case500_goc,6,e2e,none,Va MAE,1.011429640789212,,1
-case500_goc,6,e2e,none,Va RMSE,1.8183016947973825,,1
-case500_goc,6,e2e,none,Vm MAE,0.0034328360278159,,1
-case500_goc,6,e2e,none,Vm RMSE,0.0049204908484209,,1
-case500_goc,6,e2e,none,angle scenario viol. rate,0.0,,1
-case500_goc,6,e2e,none,angle viol. count,0.0,,1
-case500_goc,6,e2e,none,angle viol. max,0.0,,1
-case500_goc,6,e2e,none,angle viol. mean,0.0,,1
-case500_goc,6,e2e,none,angle viol. rate,0.0,,1
-case500_goc,6,e2e,none,full_pipeline_infer_s,0.0070011484547572,,1
-case500_goc,6,e2e,none,full_pipeline_infer_total_min,2.7542518021014986,,1
-case500_goc,6,e2e,none,fully feasible scenario viol. rate,1.0,,1
-case500_goc,6,e2e,none,opf_step_infer_s,0.0070011484547572,,1
-case500_goc,6,e2e,none,opf_step_infer_total_min,2.7542518021014986,,1
-case500_goc,6,e2e,none,pg scenario viol. rate,0.0,,1
-case500_goc,6,e2e,none,pg viol. count,0.0,,1
-case500_goc,6,e2e,none,pg viol. max,7.62939453125e-06,,1
-case500_goc,6,e2e,none,pg viol. mean,3.62682624831056e-10,,1
-case500_goc,6,e2e,none,pg viol. rate,0.0,,1
-case500_goc,6,e2e,none,qg scenario viol. rate,1.0,,1
-case500_goc,6,e2e,none,qg viol. count,315281.0,,1
-case500_goc,6,e2e,none,qg viol. max,17.519119262695312,,1
-case500_goc,6,e2e,none,qg viol. mean,0.1150688025975673,,1
-case500_goc,6,e2e,none,qg viol. rate,0.1182044291278064,,1
-case500_goc,6,e2e,none,thermal scenario viol. rate,0.0753262158956109,,1
-case500_goc,6,e2e,none,thermal viol. count,3609.0,,1
-case500_goc,6,e2e,none,thermal viol. max,23.18783569335937,,1
-case500_goc,6,e2e,none,thermal viol. mean,0.0009936045969076,,1
-case500_goc,6,e2e,none,thermal viol. rate,0.0002100244696838,,1
-case500_goc,6,e2e,none,total_pd_pred,295307840.0,,1
-case500_goc,6,e2e,none,total_pd_true,293166080.0,,1
-case500_goc,6,e2e,none,total_pg_pred,297877952.0,,1
-case500_goc,6,e2e,none,total_pg_true,297814208.0,,1
-case500_goc,6,e2e,none,train_time_min,1543.857552444281,,1
-case500_goc,6,e2e,none,vm scenario viol. rate,0.0,,1
-case500_goc,6,e2e,none,vm viol. count,0.0,,1
-case500_goc,6,e2e,none,vm viol. max,0.0,,1
-case500_goc,6,e2e,none,vm viol. mean,0.0,,1
-case500_goc,6,e2e,none,vm viol. rate,0.0,,1
+case500_goc,6,e2e,none,Generator Pg MAE,1.5814355611801147,0.06531046730846782,3
+case500_goc,6,e2e,none,Generator Pg RMSE,7.044341369477436,0.180936475622615,3
+case500_goc,6,e2e,none,MAE Pd,0.9933316111564636,0.003164298414745078,3
+case500_goc,6,e2e,none,MAE Qd,0.19472151497999823,0.00204808402876138,3
+case500_goc,6,e2e,none,Mean Optimality Gap,1.4676764806111653,0.06510437948333751,3
+case500_goc,6,e2e,none,Pg bus MAE,0.5336949621836344,0.021435703212757343,3
+case500_goc,6,e2e,none,Pg bus RMSE,4.542322182329802,0.11364239321658005,3
+case500_goc,6,e2e,none,Qg MAE,0.5401047709782918,0.01402586417977101,3
+case500_goc,6,e2e,none,Qg RMSE,1.9332485829566017,0.05154200161492058,3
+case500_goc,6,e2e,none,RMSE Pd,1.8292686144510906,0.03122131039464893,3
+case500_goc,6,e2e,none,RMSE Qd,0.47643930713335675,0.010654414271032338,3
+case500_goc,6,e2e,none,Residual P (MAE),2.8512051900227866,0.21998767406114808,3
+case500_goc,6,e2e,none,Residual Q (MAE),1.059470812479655,0.05495662758252909,3
+case500_goc,6,e2e,none,Training time model-only per sample (s),0.10107825512624753,0.00015414895022497472,3
+case500_goc,6,e2e,none,Va MAE,1.0180023531007087,0.009459889447699626,3
+case500_goc,6,e2e,none,Va RMSE,1.8362932956156461,0.017522981641964804,3
+case500_goc,6,e2e,none,Vm MAE,0.003684579050323567,0.0002352612172154423,3
+case500_goc,6,e2e,none,Vm RMSE,0.0051764879787576665,0.0002480520702737329,3
+case500_goc,6,e2e,none,angle scenario viol. rate,0.0,0.0,3
+case500_goc,6,e2e,none,angle viol. count,0.0,0.0,3
+case500_goc,6,e2e,none,angle viol. max,0.0,0.0,3
+case500_goc,6,e2e,none,angle viol. mean,0.0,0.0,3
+case500_goc,6,e2e,none,angle viol. rate,0.0,0.0,3
+case500_goc,6,e2e,none,full_pipeline_infer_s,0.007096786601690166,0.00010366975055654122,3
+case500_goc,6,e2e,none,full_pipeline_infer_total_min,2.791875849104933,0.04078367986895039,3
+case500_goc,6,e2e,none,fully feasible scenario viol. rate,1.0,0.0,3
+case500_goc,6,e2e,none,opf_step_infer_s,0.007096786601690166,0.00010366975055654122,3
+case500_goc,6,e2e,none,opf_step_infer_total_min,2.791875849104933,0.04078367986895039,3
+case500_goc,6,e2e,none,pg scenario viol. rate,0.0,0.0,3
+case500_goc,6,e2e,none,pg viol. count,0.0,0.0,3
+case500_goc,6,e2e,none,pg viol. max,7.62939453125e-06,0.0,3
+case500_goc,6,e2e,none,pg viol. mean,2.553348685564133e-10,1.9086371892409404e-10,3
+case500_goc,6,e2e,none,pg viol. rate,0.0,0.0,3
+case500_goc,6,e2e,none,qg scenario viol. rate,1.0,0.0,3
+case500_goc,6,e2e,none,qg viol. count,333534.6666666667,30230.13920466351,3
+case500_goc,6,e2e,none,qg viol. max,19.806317647298176,3.1337234746041767,3
+case500_goc,6,e2e,none,qg viol. mean,0.1228069405611934,0.015442963332120538,3
+case500_goc,6,e2e,none,qg viol. rate,0.12504805195259638,0.011333814429481585,3
+case500_goc,6,e2e,none,thermal scenario viol. rate,0.06570920183019824,0.011278112389889275,3
+case500_goc,6,e2e,none,thermal viol. count,3004.0,645.1906694923603,3
+case500_goc,6,e2e,none,thermal viol. max,21.636332194010418,1.6807458178118764,3
+case500_goc,6,e2e,none,thermal viol. mean,0.0008505303119769,0.00020420970400653925,3
+case500_goc,6,e2e,none,thermal viol. rate,0.00017481671014966667,3.754664123167975e-05,3
+case500_goc,6,e2e,none,total_pd_pred,293859178.6666667,1354970.4534126609,3
+case500_goc,6,e2e,none,total_pd_true,293166048.0,32.0,3
+case500_goc,6,e2e,none,total_pg_pred,297769898.6666667,171385.5512851994,3
+case500_goc,6,e2e,none,total_pg_true,297814208.0,0.0,3
+case500_goc,6,e2e,none,train_time_min,1546.497303431588,2.358478938442164,3
+case500_goc,6,e2e,none,vm scenario viol. rate,0.0,0.0,3
+case500_goc,6,e2e,none,vm viol. count,0.0,0.0,3
+case500_goc,6,e2e,none,vm viol. max,0.0,0.0,3
+case500_goc,6,e2e,none,vm viol. mean,0.0,0.0,3
+case500_goc,6,e2e,none,vm viol. rate,0.0,0.0,3
 case500_goc,6,surrogate,sarima,Generator Pg MAE,5.361170132954915,0.31204458417989,3
 case500_goc,6,surrogate,sarima,Generator Pg RMSE,13.067980802302545,0.71470813262855,3
 case500_goc,6,surrogate,sarima,MAE Pd,0.7129760494863601,0.0,3

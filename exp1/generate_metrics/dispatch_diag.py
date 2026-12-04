@@ -2,7 +2,7 @@
 Dispatch-structure diagnostics: why E2E barely beats 2-step on Pg (case500: worse Pg MAE, same RMSE, better gap).
 
 What?
-    1. Pg error split per arm (AC 2-step per forecaster, E2E s0), test samples:
+    1. Pg error split per arm (AC + DC 2-step per forecaster, surrogate s0, E2E s0), test samples:
         - per unit group: pinned / switching / free (GT share of test hours at Pmin|Pmax), linear / quadratic cost,
           and both crossed; mae_contrib sums to the pooled Pg MAE
         - per sample: total |Σ_g e_g| vs misplaced (Σ_g |e_g| − |Σ_g e_g|) / 2 MW; total-demand error ΔD
@@ -64,7 +64,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import shortest_path
 from scipy.stats import spearmanr
 
-from expost_pf import DATA, FORECASTS, MLRUNS, PHASE1A, PHASE1C, TOL_P, TOL_REL, _dense, _read, load_exact, load_ml, load_truth
+from expost_pf import DATA, FORECASTS, MLRUNS, PHASE1A, PHASE1C, TOL_P, TOL_REL, _dense, _read, load_exact, load_ml, load_truth, resolve_run
 
 REPO = Path(__file__).resolve().parents[2]
 XGB_TOT = DATA / "reruns/xgb_tot/forecasts"  # XGB+D parquets: same layout as FORECASTS, column xgb_tot
@@ -134,14 +134,14 @@ def e2e_run(case, H):
 
 
 def logged(case, H, arm, run=None):
-    """(Pg MAE, Pg RMSE, gap %) from the logged metrics CSV (E2E run / compare.py); NaN unless exactly one file"""
-    if arm == "e2e":
+    """(Pg MAE, Pg RMSE, gap %) from the logged metrics CSV (ML run / compare.py); NaN unless exactly one file"""
+    if run is not None:
         fs, pre = [run / f"artifacts/test/{case}_metrics.csv"], ""
     else:
-        fc = arm.split("_", 1)[1]
+        opt, fc = arm.split("_", 1)
         fs = [f for pat in (f"{case}_horizon{H}", f"{case}_horizon{H}_*")
               for f in glob.glob(str(REPO / f"exp1/results/{pat}/{fc}/{case}_metrics.csv"))]
-        pre = "AC "
+        pre = f"{opt.upper()} "
     if len(fs) != 1:
         print(f"  gate {arm} h{H}: {len(fs)} logged CSVs {fs}")
         return np.nan, np.nan, np.nan
@@ -176,7 +176,7 @@ def step1(gt, units, H, arm, pg, target, dpd, gate):
     E = e.sum(1)
     misplaced = (ae.sum(1) - np.abs(E)) / 2
     flips =(unit_state(pg, gt["pmin"], gt["pmax"]) != unit_state(true, gt["pmin"], gt["pmax"]))
-    two_step = arm != "e2e"  # E2E never lands exactly on a limit -> flips meaningless
+    two_step = arm.startswith(("ac_", "dc_"))  # ML arms never land exactly on a limit -> flips meaningless
     split = dict(H=H, arm=arm, n_samples=len(e), pg_mae=ae.mean(), pg_rmse=np.sqrt((e ** 2).mean()),
                  logged_mae=gate[0], logged_rmse=gate[1],
                  total_abs_mw=np.abs(E).mean(), misplaced_mw=misplaced.mean(),
@@ -424,6 +424,20 @@ def main():
             splits.append(s)
             samples.append(smp)
             jensen.append(step4(gt, H, fc, f[fc][rows].sum(1), x["k"], x["target"], x["pg"]))
+            run = resolve_run([f"surrogate_{a.case}_{fc}_h{H}_s0"], a.case)
+            for arm, x, r in ((f"dc_{fc}", load_exact(a.case, H, fc, dc=True), None),
+                              (f"surrogate_{fc}", load_ml("surrogate", a.case, H, run) if run else None, run)):
+                if x is None:
+                    print(f"  {arm} h{H}: no surrogate run, skipped")
+                    continue
+                kx = (x["target"] - x["k"]) * SEP + x["k"]
+                rows = np.searchsorted(key, kx)
+                assert np.array_equal(key[rows], kx)
+                g, s, smp = step1(gt, units, H, arm, x["pg"], x["target"], f[fc][rows] - f["true"][rows],
+                                  logged(a.case, H, arm, r))
+                groups += g
+                splits.append(s)
+                samples.append(smp)
         del f
         run = e2e_run(a.case, H)
         x = load_ml("e2e", a.case, H, run)

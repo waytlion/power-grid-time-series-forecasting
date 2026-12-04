@@ -1,54 +1,23 @@
-\begingroup\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{lrrr}
-\caption{Training and inference timing across grid sizes (horizon = 1).}\label{tab:timing_h1}\\
+\begin{table}[t]
+\centering\footnotesize
+\caption{Inference time per dispatch decision and training time per pipeline step ($H=1$). Load forecast: full 2-step pipeline minus its OPF step. OPF step: range over the load forecasts fed to the solver. --: no training (AC-/DC-OPF) or not logged (ML surrogate).}\label{tab:timing_h1}
+\begin{tabular}{lrrrrrr}
 \toprule
-Model & Train (min, total) & Infer (min, total) & Infer/sample (s) \\
+ & \multicolumn{3}{c}{Inference per decision (ms)} & \multicolumn{3}{c}{Training (min)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Step & case14 & case118 & case500 & case14 & case118 & case500 \\
 \midrule
-\endfirsthead
-\multicolumn{4}{c}{\tablename\ \thetable{} -- continued} \\
-\toprule
-Model & Train (min, total) & Infer (min, total) & Infer/sample (s) \\
-\midrule
-\endhead
-\midrule
-\multicolumn{4}{r}{\textit{continued on next page}} \\
-\endfoot
+\multicolumn{7}{@{}l}{\textit{Load forecast}} \\[2pt]
+SARIMA & 72 & 396 & 2634 & 0.42 & 1.2 & 4.3 \\
+XGB & 16 & 2.7 & 3.7 & 0.86 & 5.9 & 20 \\
+\addlinespace[2pt]
+\multicolumn{7}{@{}l}{\textit{OPF step}} \\[2pt]
+AC-OPF & 8.8--9.3 & 100--137 & 786--1078 & -- & -- & -- \\
+DC-OPF & 2.1--2.2 & 12--14 & 55--73 & -- & -- & -- \\
+ML surrogate & 0.55--2.1 & 0.86--1.9 & 1.4 & -- & -- & -- \\
+\addlinespace[2pt]
+\multicolumn{7}{@{}l}{\textit{Load forecast and dispatch}} \\[2pt]
+E2E & 2.0 & 15 & 46 & 69 & 393 & 1528 \\
 \bottomrule
-\endlastfoot
-\multicolumn{4}{@{}l}{\textit{case14}} \\[2pt]
-SNaive-AC & 0.0 & 0.61 & 0.009 \\
-SARIMA-AC & 0.415 & 5.352 & 0.081 \\
-XGB-AC & 0.856 & 1.626 & 0.025 \\
-SNaive-DC & 0.0 & 0.147 & 0.002 \\
-SARIMA-DC & 0.415 & 4.904 & 0.075 \\
-XGB-DC & 0.856 & 1.187 & 0.018 \\
-SNaive-Surrogate & 0.0 & 0.04 & 0.001 \\
-SARIMA-Surrogate & 0.415 & 4.796 & 0.073 \\
-XGB-Surrogate & 0.856 & 1.188 & 0.018 \\
-E2E & 68.515 & 0.129 & 0.002 \\
-\midrule
-\multicolumn{4}{@{}l}{\textit{case118}} \\[2pt]
-SNaive-AC & 0.0 & 6.669 & 0.102 \\
-SARIMA-AC & 1.233 & 32.614 & 0.496 \\
-XGB-AC & 5.876 & 9.191 & 0.14 \\
-SNaive-DC & 0.0 & 0.82 & 0.012 \\
-SARIMA-DC & 1.233 & 26.86 & 0.409 \\
-XGB-DC & 5.876 & 1.115 & 0.017 \\
-SNaive-Surrogate & 0.0 & 0.057 & 0.001 \\
-SARIMA-Surrogate & 1.233 & 26.114 & 0.397 \\
-XGB-Surrogate & 5.876 & 0.303 & 0.005 \\
-E2E & 392.954 & 0.958 & 0.015 \\
-\midrule
-\multicolumn{4}{@{}l}{\textit{case500}} \\[2pt]
-SNaive-AC & 0.0 & 51.641 & 0.786 \\
-SARIMA-AC & 4.344 & 227.328 & 3.46 \\
-XGB-AC & 20.237 & 71.09 & 1.082 \\
-SNaive-DC & 0.0 & 3.596 & 0.055 \\
-SARIMA-DC & 4.344 & 176.719 & 2.69 \\
-XGB-DC & 20.237 & 5.054 & 0.077 \\
-SNaive-Surrogate & 0.0 & 0.089 & 0.001 \\
-SARIMA-Surrogate & 4.344 & 173.138 & 2.635 \\
-XGB-Surrogate & 20.237 & 0.334 & 0.005 \\
-E2E & 1527.107 & 3.095 & 0.047 \\
-\end{longtable}
-\endgroup
+\end{tabular}
+\end{table}

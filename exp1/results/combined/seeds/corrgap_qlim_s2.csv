@@ -2579,6 +2579,36 @@ case500_goc,1,dc,xgb_tot,Vm Violation (% elements),0.8467430953621677,1
 case500_goc,1,dc,xgb_tot,Vm Violation (%),52.37102657634184,1
 case500_goc,1,dc,xgb_tot,Vm Violation Mean (p.u.),0.026267312926339808,1
 case500_goc,1,dc,xgb_tot,Vm Violation Worst (p.u.),0.0338360207747777,1
+case500_goc,1,e2e,none,Diverged (%),0.02541942043721403,1
+case500_goc,1,e2e,none,Diverged (n),1.0,1
+case500_goc,1,e2e,none,Insufficient Headroom (%),0.0,1
+case500_goc,1,e2e,none,Insufficient Headroom (n),0.0,1
+case500_goc,1,e2e,none,Lost Voltage Control (% elements),10.886280381576594,1
+case500_goc,1,e2e,none,Lost Voltage Control (%),91.88914314772438,1
+case500_goc,1,e2e,none,Mean dPg (MW),-4.643939831244651,1
+case500_goc,1,e2e,none,Mean |dPg| (%),0.4935753190094141,1
+case500_goc,1,e2e,none,Mean |dPg| (MW),60.81314823592408,1
+case500_goc,1,e2e,none,No Dispatch (n),0.0,1
+case500_goc,1,e2e,none,No-refund Gap,0.4094869277115339,1
+case500_goc,1,e2e,none,Optimality Gap (recomputed),0.44936023395178404,1
+case500_goc,1,e2e,none,Pred. Pg out of limits (%),0.0,1
+case500_goc,1,e2e,none,Qg Violation (% elements),0.0,1
+case500_goc,1,e2e,none,Qg Violation (%),0.0,1
+case500_goc,1,e2e,none,Qg Violation Mean (MVAr),,0
+case500_goc,1,e2e,none,Qg Violation Worst (MVAr),,0
+case500_goc,1,e2e,none,Rebalanced Gap,0.2434989084542693,1
+case500_goc,1,e2e,none,Rebalancing Cost (over-supply),-0.16600806680878463,1
+case500_goc,1,e2e,none,Rebalancing Cost (under-supply),0.42648196449239073,1
+case500_goc,1,e2e,none,Signed Optimality Gap,-0.016842848516151657,1
+case500_goc,1,e2e,none,Signed Rebalanced Gap,0.2434788609027493,1
+case500_goc,1,e2e,none,Thermal Overload (% elements),0.0028639044657351293,1
+case500_goc,1,e2e,none,Thermal Overload (%),1.8560894991100942,1
+case500_goc,1,e2e,none,Thermal Overload Mean (% of rating),0.4739374676862527,1
+case500_goc,1,e2e,none,Thermal Overload Worst (% of rating),0.4882692902009746,1
+case500_goc,1,e2e,none,Vm Violation (% elements),0.33653699466056447,1
+case500_goc,1,e2e,none,Vm Violation (%),64.65802186625986,1
+case500_goc,1,e2e,none,Vm Violation Mean (p.u.),0.004900413123959059,1
+case500_goc,1,e2e,none,Vm Violation Worst (p.u.),0.00481122099389607,1
 case500_goc,1,surrogate,sarima,Diverged (%),0.2536783358701167,1
 case500_goc,1,surrogate,sarima,Diverged (n),10.0,1
 case500_goc,1,surrogate,sarima,Insufficient Headroom (%),0.0,1
@@ -2939,6 +2969,36 @@ case500_goc,6,dc,xgb_tot,Vm Violation (% elements),0.934374593257842,1
 case500_goc,6,dc,xgb_tot,Vm Violation (%),51.737602499023815,1
 case500_goc,6,dc,xgb_tot,Vm Violation Mean (p.u.),0.025615576392342247,1
 case500_goc,6,dc,xgb_tot,Vm Violation Worst (p.u.),0.03509219052946286,1
+case500_goc,6,e2e,none,Diverged (%),0.0847314014573801,1
+case500_goc,6,e2e,none,Diverged (n),20.0,1
+case500_goc,6,e2e,none,Insufficient Headroom (%),0.0,1
+case500_goc,6,e2e,none,Insufficient Headroom (n),0.0,1
+case500_goc,6,e2e,none,Lost Voltage Control (% elements),14.081502211166391,1
+case500_goc,6,e2e,none,Lost Voltage Control (%),93.25814111261872,1
+case500_goc,6,e2e,none,Mean dPg (MW),-10.249070567711447,1
+case500_goc,6,e2e,none,Mean |dPg| (%),1.6250821765735417,1
+case500_goc,6,e2e,none,Mean |dPg| (MW),199.38364649666622,1
+case500_goc,6,e2e,none,No Dispatch (n),0.0,1
+case500_goc,6,e2e,none,No-refund Gap,1.3206079631257364,1
+case500_goc,6,e2e,none,Optimality Gap (recomputed),1.4864999157168484,1
+case500_goc,6,e2e,none,Pred. Pg out of limits (%),0.0,1
+case500_goc,6,e2e,none,Qg Violation (% elements),0.0,1
+case500_goc,6,e2e,none,Qg Violation (%),0.0,1
+case500_goc,6,e2e,none,Qg Violation Mean (MVAr),,0
+case500_goc,6,e2e,none,Qg Violation Worst (MVAr),,0
+case500_goc,6,e2e,none,Rebalanced Gap,0.7391562162992942,1
+case500_goc,6,e2e,none,Rebalancing Cost (over-supply),-0.5814590601681496,1
+case500_goc,6,e2e,none,Rebalancing Cost (under-supply),1.3340091312629625,1
+case500_goc,6,e2e,none,Signed Optimality Gap,-0.013279074669786024,1
+case500_goc,6,e2e,none,Signed Rebalanced Gap,0.7391489029575867,1
+case500_goc,6,e2e,none,Thermal Overload (% elements),0.005323501125739932,1
+case500_goc,6,e2e,none,Thermal Overload (%),3.7228629579375845,1
+case500_goc,6,e2e,none,Thermal Overload Mean (% of rating),0.7864026464392819,1
+case500_goc,6,e2e,none,Thermal Overload Worst (% of rating),0.7704710952310677,1
+case500_goc,6,e2e,none,Vm Violation (% elements),0.40580902306648575,1
+case500_goc,6,e2e,none,Vm Violation (%),63.695725915875165,1
+case500_goc,6,e2e,none,Vm Violation Mean (p.u.),0.006612623930323151,1
+case500_goc,6,e2e,none,Vm Violation Worst (p.u.),0.006458679569548575,1
 case500_goc,6,surrogate,sarima,Diverged (%),0.25400050800101603,1
 case500_goc,6,surrogate,sarima,Diverged (n),60.0,1
 case500_goc,6,surrogate,sarima,Insufficient Headroom (%),0.0,1
@@ -3299,6 +3359,36 @@ case500_goc,24,dc,xgb_tot,Vm Violation (% elements),1.048128272251309,1
 case500_goc,24,dc,xgb_tot,Vm Violation (%),50.74716404886562,1
 case500_goc,24,dc,xgb_tot,Vm Violation Mean (p.u.),0.024845581259440776,1
 case500_goc,24,dc,xgb_tot,Vm Violation Worst (p.u.),0.036565371519522355,1
+case500_goc,24,e2e,none,Diverged (%),0.3423641143050962,1
+case500_goc,24,e2e,none,Diverged (n),323.0,1
+case500_goc,24,e2e,none,Insufficient Headroom (%),0.0,1
+case500_goc,24,e2e,none,Insufficient Headroom (n),0.0,1
+case500_goc,24,e2e,none,Lost Voltage Control (% elements),19.703389747050206,1
+case500_goc,24,e2e,none,Lost Voltage Control (%),97.72284915072164,1
+case500_goc,24,e2e,none,Mean dPg (MW),24.04292536552707,1
+case500_goc,24,e2e,none,Mean |dPg| (%),3.1903484159176414,1
+case500_goc,24,e2e,none,Mean |dPg| (MW),385.83687501267093,1
+case500_goc,24,e2e,none,No Dispatch (n),0.0,1
+case500_goc,24,e2e,none,No-refund Gap,2.5491399957977747,1
+case500_goc,24,e2e,none,Optimality Gap (recomputed),2.8774730517817915,1
+case500_goc,24,e2e,none,Pred. Pg out of limits (%),0.0,1
+case500_goc,24,e2e,none,Qg Violation (% elements),0.0,1
+case500_goc,24,e2e,none,Qg Violation (%),0.0,1
+case500_goc,24,e2e,none,Qg Violation Mean (MVAr),,0
+case500_goc,24,e2e,none,Qg Violation Worst (MVAr),,0
+case500_goc,24,e2e,none,Rebalanced Gap,1.2566695138983988,1
+case500_goc,24,e2e,none,Rebalancing Cost (over-supply),-1.2924758762167803,1
+case500_goc,24,e2e,none,Rebalancing Cost (under-supply),2.2342136674262645,1
+case500_goc,24,e2e,none,Signed Optimality Gap,0.3266305241924512,1
+case500_goc,24,e2e,none,Signed Rebalanced Gap,1.2566641195809947,1
+case500_goc,24,e2e,none,Thermal Overload (% elements),0.006046989034832176,1
+case500_goc,24,e2e,none,Thermal Overload (%),4.004424543453059,1
+case500_goc,24,e2e,none,Thermal Overload Mean (% of rating),1.187570473737215,1
+case500_goc,24,e2e,none,Thermal Overload Worst (% of rating),1.089845848954622,1
+case500_goc,24,e2e,none,Vm Violation (% elements),0.6125652779698153,1
+case500_goc,24,e2e,none,Vm Violation (%),72.87095436125972,1
+case500_goc,24,e2e,none,Vm Violation Mean (p.u.),0.009224462908219827,1
+case500_goc,24,e2e,none,Vm Violation Worst (p.u.),0.010413012037596495,1
 case500_goc,24,surrogate,sarima,Diverged (%),0.44016330696606276,1
 case500_goc,24,surrogate,sarima,Diverged (n),414.0,1
 case500_goc,24,surrogate,sarima,Insufficient Headroom (%),0.0,1
@@ -4157,6 +4247,15 @@ case500_goc,1,dc,xgb_tot,Vm Violation Max (p.u.),0.22351298779228002,1
 case500_goc,1,dc,xgb_tot,Qg Violation Median (MVAr),,1
 case500_goc,1,dc,xgb_tot,Qg Violation P99 (MVAr),,1
 case500_goc,1,dc,xgb_tot,Qg Violation Max (MVAr),,1
+case500_goc,1,e2e,none,Thermal Overload Median (% of rating),,1
+case500_goc,1,e2e,none,Thermal Overload P99 (% of rating),,1
+case500_goc,1,e2e,none,Thermal Overload Max (% of rating),,1
+case500_goc,1,e2e,none,Vm Violation Median (p.u.),0.0032529901719471344,1
+case500_goc,1,e2e,none,Vm Violation P99 (p.u.),0.050637181304552824,1
+case500_goc,1,e2e,none,Vm Violation Max (p.u.),0.08951054412697934,1
+case500_goc,1,e2e,none,Qg Violation Median (MVAr),,1
+case500_goc,1,e2e,none,Qg Violation P99 (MVAr),,1
+case500_goc,1,e2e,none,Qg Violation Max (MVAr),,1
 case500_goc,1,ac,sarima,Thermal Overload Median (% of rating),,1
 case500_goc,1,ac,sarima,Thermal Overload P99 (% of rating),,1
 case500_goc,1,ac,sarima,Thermal Overload Max (% of rating),,1
@@ -4265,6 +4364,15 @@ case500_goc,24,dc,xgb_tot,Vm Violation Max (p.u.),0.2370557636509233,1
 case500_goc,24,dc,xgb_tot,Qg Violation Median (MVAr),,1
 case500_goc,24,dc,xgb_tot,Qg Violation P99 (MVAr),,1
 case500_goc,24,dc,xgb_tot,Qg Violation Max (MVAr),,1
+case500_goc,24,e2e,none,Thermal Overload Median (% of rating),0.8366525952824055,1
+case500_goc,24,e2e,none,Thermal Overload P99 (% of rating),6.178762408054586,1
+case500_goc,24,e2e,none,Thermal Overload Max (% of rating),7.949830279483994,1
+case500_goc,24,e2e,none,Vm Violation Median (p.u.),0.0064518011425722666,1
+case500_goc,24,e2e,none,Vm Violation P99 (p.u.),0.06428084107345662,1
+case500_goc,24,e2e,none,Vm Violation Max (p.u.),0.13289111770530893,1
+case500_goc,24,e2e,none,Qg Violation Median (MVAr),,1
+case500_goc,24,e2e,none,Qg Violation P99 (MVAr),,1
+case500_goc,24,e2e,none,Qg Violation Max (MVAr),,1
 case500_goc,24,ac,sarima,Thermal Overload Median (% of rating),1.2319308427433784,1
 case500_goc,24,ac,sarima,Thermal Overload P99 (% of rating),8.937981425393879,1
 case500_goc,24,ac,sarima,Thermal Overload Max (% of rating),10.729705888925768,1
@@ -4373,6 +4481,15 @@ case500_goc,6,dc,xgb_tot,Vm Violation Max (p.u.),0.2270274318829114,1
 case500_goc,6,dc,xgb_tot,Qg Violation Median (MVAr),,1
 case500_goc,6,dc,xgb_tot,Qg Violation P99 (MVAr),,1
 case500_goc,6,dc,xgb_tot,Qg Violation Max (MVAr),,1
+case500_goc,6,e2e,none,Thermal Overload Median (% of rating),0.6167250900594334,1
+case500_goc,6,e2e,none,Thermal Overload P99 (% of rating),2.8894341770409433,1
+case500_goc,6,e2e,none,Thermal Overload Max (% of rating),5.657915342645192,1
+case500_goc,6,e2e,none,Vm Violation Median (p.u.),0.0043166806236867306,1
+case500_goc,6,e2e,none,Vm Violation P99 (p.u.),0.055441899707868066,1
+case500_goc,6,e2e,none,Vm Violation Max (p.u.),0.11846313776766759,1
+case500_goc,6,e2e,none,Qg Violation Median (MVAr),,1
+case500_goc,6,e2e,none,Qg Violation P99 (MVAr),,1
+case500_goc,6,e2e,none,Qg Violation Max (MVAr),,1
 case500_goc,6,ac,sarima,Thermal Overload Median (% of rating),0.40643146335721525,1
 case500_goc,6,ac,sarima,Thermal Overload P99 (% of rating),4.375350288773837,1
 case500_goc,6,ac,sarima,Thermal Overload Max (% of rating),5.881749937178338,1

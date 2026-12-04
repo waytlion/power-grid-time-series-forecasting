@@ -1,79 +1,79 @@
 \begingroup\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{lrrrr}
-\caption{Raw and rebalanced optimality gap and the supply error $\Delta P = \sum_g \hat P_g - \sum_g P^{*}_g$ (signed and absolute mean, MW) across grids and horizons. 2-step: forecaster with the lowest rebalanced gap per optimizer; ML arms: mean over seeds.}\label{tab:gap_supply_grid_all_horizons}\\
+\begin{longtable}{lrrrrrr}
+\caption{Raw, rebalanced and no-refund optimality gap (over-supply pays the cost of the forecast setpoints), the summed $P_g$ error $\Delta P = \sum_g \hat P_g - \sum_g P^{*}_g$ (signed and absolute mean) and the allocation error $\sum_g |\hat P_g - P^{*}_g| - |\Delta P|$ (mean) per forecast timestep, before rebalancing, across grids and horizons. 2-step: forecaster with the lowest rebalanced gap per optimizer; ML arms: mean $\pm$ std over seeds.}\label{tab:gap_supply_grid_all_horizons}\\
 \toprule
- & \multicolumn{2}{c}{Optimality gap (\%)} & \multicolumn{2}{c}{Supply error (MW)} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5}
-Model & raw & rebal. & $\Delta P$ & $|\Delta P|$ \\
+ & \multicolumn{3}{c}{Optimality gap (\%)} & \multicolumn{2}{c}{Summed $P_g$ error (MW)} & \multicolumn{1}{c}{Alloc. (MW)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-6} \cmidrule(lr){7-7}
+Arm & raw & rebal. & no-ref. & $\Delta P$ & $|\Delta P|$ & alloc. \\
 \midrule
 \endfirsthead
-\multicolumn{5}{c}{\tablename\ \thetable{} -- continued} \\
+\multicolumn{7}{c}{\tablename\ \thetable{} -- continued} \\
 \toprule
- & \multicolumn{2}{c}{Optimality gap (\%)} & \multicolumn{2}{c}{Supply error (MW)} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5}
-Model & raw & rebal. & $\Delta P$ & $|\Delta P|$ \\
+ & \multicolumn{3}{c}{Optimality gap (\%)} & \multicolumn{2}{c}{Summed $P_g$ error (MW)} & \multicolumn{1}{c}{Alloc. (MW)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-6} \cmidrule(lr){7-7}
+Arm & raw & rebal. & no-ref. & $\Delta P$ & $|\Delta P|$ & alloc. \\
 \midrule
 \endhead
 \midrule
-\multicolumn{5}{r}{\textit{continued on next page}} \\
+\multicolumn{7}{r}{\textit{continued on next page}} \\
 \endfoot
 \bottomrule
 \endlastfoot
-\multicolumn{5}{@{}l}{\textit{case14}} \\[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=1$} \\[2pt]
-SARIMA-AC & 0.824 & 0.114 & 0.009 & 1.108 \\
-SARIMA-DC & 3.133 & 1.277 & -4.916 & 4.981 \\
-SARIMA-Surrogate & 0.862 & 0.292 & 0.037 & 1.116 \\
-E2E & 0.523 & 0.084 & 0.05 & 0.731 \\
+\multicolumn{7}{@{}l}{\textit{case14}} \\[2pt]
+\multicolumn{7}{@{}l}{\quad Horizon $H=1$} \\[2pt]
+2-step AC (SARIMA) & 0.824 & 0.114 & 0.534 & 0.009 & 1.108 & 0.0 \\
+2-step DC (SARIMA) & 3.133 & 1.277 & 1.303 & -4.916 & 4.981 & 0.0 \\
+2-step surrogate (SARIMA) & 0.862 $\pm$ 0.028 & 0.292 $\pm$ 0.086 & 0.782 $\pm$ 0.108 & 0.037 $\pm$ 0.004 & 1.116 $\pm$ 0.003 & 0.172 $\pm$ 0.088 \\
+E2E & 0.523 $\pm$ 0.024 & 0.084 $\pm$ 0.014 & 0.359 $\pm$ 0.048 & 0.05 $\pm$ 0.168 & 0.731 $\pm$ 0.028 & 0.005 $\pm$ 0.001 \\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=6$} \\[2pt]
-SARIMA-AC & 3.408 & 0.445 & 0.064 & 4.666 \\
-SARIMA-DC & 4.686 & 1.45 & -4.855 & 7.049 \\
-SARIMA-Surrogate & 3.421 & 0.597 & 0.083 & 4.673 \\
-E2E & 2.07 & 0.306 & 0.071 & 2.911 \\
+\multicolumn{7}{@{}l}{\quad Horizon $H=6$} \\[2pt]
+2-step AC (SARIMA) & 3.408 & 0.445 & 2.273 & 0.064 & 4.666 & 0.0 \\
+2-step DC (SARIMA) & 4.686 & 1.45 & 2.323 & -4.855 & 7.049 & 0.0 \\
+2-step surrogate (SARIMA) & 3.421 $\pm$ 0.009 & 0.597 $\pm$ 0.066 & 2.52 $\pm$ 0.109 & 0.083 $\pm$ 0.005 & 4.673 $\pm$ 0.003 & 0.171 $\pm$ 0.085 \\
+E2E & 2.07 $\pm$ 0.09 & 0.306 $\pm$ 0.042 & 1.389 $\pm$ 0.073 & 0.071 $\pm$ 0.271 & 2.911 $\pm$ 0.125 & 0.012 $\pm$ 0.003 \\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=24$} \\[2pt]
-XGB-AC & 5.63 & 0.724 & -0.528 & 7.918 \\
-XGB-DC & 6.381 & 1.643 & -5.345 & 9.672 \\
-XGB-Surrogate & 5.69 & 0.849 & -0.446 & 7.971 \\
-E2E & 4.878 & 0.722 & -0.269 & 6.863 \\
+\multicolumn{7}{@{}l}{\quad Horizon $H=24$} \\[2pt]
+2-step AC (XGB) & 5.63 & 0.724 & 3.773 & -0.528 & 7.918 & 0.0 \\
+2-step DC (XGB) & 6.381 & 1.643 & 3.463 & -5.345 & 9.672 & 0.0 \\
+2-step surrogate (XGB) & 5.69 $\pm$ 0.004 & 0.849 $\pm$ 0.055 & 4.073 $\pm$ 0.098 & -0.446 $\pm$ 0.032 & 7.971 $\pm$ 0.019 & 0.169 $\pm$ 0.083 \\
+E2E & 4.878 $\pm$ 0.108 & 0.722 $\pm$ 0.03 & 3.232 $\pm$ 0.137 & -0.269 $\pm$ 0.211 & 6.863 $\pm$ 0.161 & 0.026 $\pm$ 0.01 \\
 \midrule
-\multicolumn{5}{@{}l}{\textit{case118}} \\[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=1$} \\[2pt]
-SARIMA-AC & 0.822 & 0.102 & 0.293 & 14.905 \\
-XGB-DC & 3.662 & 2.271 & -51.587 & 52.341 \\
-XGB-Surrogate & 1.127 & 0.24 & 7.745 & 19.927 \\
-E2E & 0.567 & 0.083 & -0.328 & 11.035 \\
+\multicolumn{7}{@{}l}{\textit{case118}} \\[2pt]
+\multicolumn{7}{@{}l}{\quad Horizon $H=1$} \\[2pt]
+2-step AC (SARIMA) & 0.822 & 0.102 & 0.486 & 0.293 & 14.905 & 0.244 \\
+2-step DC (XGB) & 3.662 & 2.271 & 2.274 & -51.587 & 52.341 & 529.411 \\
+2-step surrogate (XGB) & 1.127 $\pm$ 0.075 & 0.24 $\pm$ 0.056 & 0.979 $\pm$ 0.1 & 7.745 $\pm$ 4.622 & 19.927 $\pm$ 1.428 & 17.559 $\pm$ 2.566 \\
+E2E & 0.567 $\pm$ 0.013 & 0.083 $\pm$ 0.008 & 0.338 $\pm$ 0.04 & -0.328 $\pm$ 1.559 & 11.035 $\pm$ 0.208 & 3.358 $\pm$ 0.129 \\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=6$} \\[2pt]
-XGB-AC & 2.71 & 0.327 & 3.193 & 50.577 \\
-XGB-DC & 4.328 & 2.337 & -50.835 & 71.294 \\
-XGB-Surrogate & 2.813 & 0.427 & 8.596 & 51.669 \\
-E2E & 1.767 & 0.222 & -1.792 & 33.899 \\
+\multicolumn{7}{@{}l}{\quad Horizon $H=6$} \\[2pt]
+2-step AC (XGB) & 2.71 & 0.327 & 1.713 & 3.193 & 50.577 & 1.885 \\
+2-step DC (XGB) & 4.328 & 2.337 & 2.607 & -50.835 & 71.294 & 514.873 \\
+2-step surrogate (XGB) & 2.813 $\pm$ 0.043 & 0.427 $\pm$ 0.046 & 2.056 $\pm$ 0.084 & 8.596 $\pm$ 4.605 & 51.669 $\pm$ 0.625 & 15.365 $\pm$ 2.095 \\
+E2E & 1.767 $\pm$ 0.024 & 0.222 $\pm$ 0.007 & 1.022 $\pm$ 0.04 & -1.792 $\pm$ 0.648 & 33.899 $\pm$ 0.429 & 5.966 $\pm$ 0.113 \\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=24$} \\[2pt]
-XGB-AC & 4.771 & 0.572 & 4.678 & 89.007 \\
-XGB-DC & 5.647 & 2.498 & -49.252 & 102.416 \\
-XGB-Surrogate & 4.826 & 0.653 & 9.497 & 89.343 \\
-E2E & 4.31 & 0.475 & 12.009 & 81.382 \\
+\multicolumn{7}{@{}l}{\quad Horizon $H=24$} \\[2pt]
+2-step AC (XGB) & 4.771 & 0.572 & 3.075 & 4.678 & 89.007 & 2.118 \\
+2-step DC (XGB) & 5.647 & 2.498 & 3.375 & -49.252 & 102.416 & 491.542 \\
+2-step surrogate (XGB) & 4.826 $\pm$ 0.042 & 0.653 $\pm$ 0.04 & 3.374 $\pm$ 0.089 & 9.497 $\pm$ 4.909 & 89.343 $\pm$ 0.418 & 13.846 $\pm$ 2.057 \\
+E2E & 4.31 $\pm$ 0.082 & 0.475 $\pm$ 0.013 & 2.84 $\pm$ 0.048 & 12.009 $\pm$ 1.846 & 81.382 $\pm$ 1.694 & 10.055 $\pm$ 0.43 \\
 \midrule
-\multicolumn{5}{@{}l}{\textit{case500}} \\[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=1$} \\[2pt]
-SARIMA-AC & 0.521 & 0.277 & 0.686 & 71.853 \\
-SARIMA-DC & 1.553 & 1.355 & -196.476 & 205.551 \\
-SARIMA-Surrogate & 2.71 & 1.3 & 70.838 & 284.056 \\
-E2E & 0.49 & 0.256 & -1.686 & 66.116 \\
+\multicolumn{7}{@{}l}{\textit{case500}} \\[2pt]
+\multicolumn{7}{@{}l}{\quad Horizon $H=1$} \\[2pt]
+2-step AC (SARIMA) & 0.521 & 0.277 & 0.488 & 0.686 & 71.853 & 0.039 \\
+2-step DC (SARIMA) & 1.553 & 1.355 & 1.377 & -196.476 & 205.551 & 75.706 \\
+2-step surrogate (SARIMA) & 2.71 $\pm$ 0.523 & 1.3 $\pm$ 0.159 & 2.733 $\pm$ 0.425 & 70.838 $\pm$ 24.041 & 284.056 $\pm$ 53.566 & 520.119 $\pm$ 67.92 \\
+E2E & 0.476 $\pm$ 0.024 & 0.252 $\pm$ 0.012 & 0.434 $\pm$ 0.021 & -2.672 $\pm$ 3.67 & 64.349 $\pm$ 3.125 & 46.323 $\pm$ 1.658 \\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=6$} \\[2pt]
-XGB-AC & 1.743 & 0.842 & -9.768 & 235.515 \\
-XGB-DC & 2.345 & 1.703 & -206.322 & 314.063 \\
-XGB-Surrogate & 3.181 & 1.574 & 63.931 & 379.583 \\
-E2E & 1.395 & 0.665 & 2.701 & 187.643 \\
+\multicolumn{7}{@{}l}{\quad Horizon $H=6$} \\[2pt]
+2-step AC (XGB) & 1.743 & 0.842 & 1.506 & -9.768 & 235.515 & 0.223 \\
+2-step DC (XGB) & 2.345 & 1.703 & 1.999 & -206.322 & 314.063 & 62.307 \\
+2-step surrogate (XGB) & 3.181 $\pm$ 0.398 & 1.574 $\pm$ 0.131 & 3.27 $\pm$ 0.344 & 63.931 $\pm$ 26.329 & 379.583 $\pm$ 40.869 & 499.289 $\pm$ 63.669 \\
+E2E & 1.468 $\pm$ 0.065 & 0.705 $\pm$ 0.037 & 1.303 $\pm$ 0.05 & -1.877 $\pm$ 7.261 & 197.081 $\pm$ 8.523 & 73.345 $\pm$ 3.348 \\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\quad Horizon $H=24$} \\[2pt]
-XGB-AC & 3.115 & 1.415 & 1.538 & 420.922 \\
-XGB-DC & 3.461 & 2.164 & -194.782 & 469.183 \\
-XGB-Surrogate & 4.112 & 1.927 & 76.859 & 521.161 \\
-E2E & 2.833 & 1.233 & 47.254 & 379.307 \\
+\multicolumn{7}{@{}l}{\quad Horizon $H=24$} \\[2pt]
+2-step AC (XGB) & 3.115 & 1.415 & 2.679 & 1.538 & 420.922 & 0.22 \\
+2-step DC (XGB) & 3.461 & 2.164 & 2.918 & -194.782 & 469.183 & 47.712 \\
+2-step surrogate (XGB) & 4.112 $\pm$ 0.272 & 1.927 $\pm$ 0.121 & 4.123 $\pm$ 0.292 & 76.859 $\pm$ 24.354 & 521.161 $\pm$ 33.588 & 470.675 $\pm$ 62.734 \\
+E2E & 2.883 $\pm$ 0.054 & 1.257 $\pm$ 0.025 & 2.572 $\pm$ 0.023 & 30.835 $\pm$ 14.29 & 386.836 $\pm$ 8.075 & 103.096 $\pm$ 6.878 \\
 \end{longtable}
 \endgroup

@@ -1,11 +1,12 @@
 """One-shot: dispatch_diag step1 outputs -> Q1 "why" slides, run from repo root.
   - input: exp1/results/_dispatch_diag/<case>/step1_{split.csv,samples.parquet}
     (copied from <data>/2019-2021/phase_1c/dispatch_diag_final)
-  - arms: AC with the best forecaster by Pg RMSE (same rule as rmse_slide) vs E2E (seed 0); cols = case
+  - arms: each 2-step optimiser (AC, DC, surrogate s0) with its best forecaster by Pg RMSE (same rule as rmse_slide)
+    vs E2E (seed 0); cols = case; a), 0)-2) show AC vs E2E only
   a) violin_slide: per test sample, RMSE across buses (Pd) / generators (Pg), AC vs E2E; violins = lowest 99 % of
      samples (long upper tail would flatten the bodies), ◆ = overall RMSE over all samples (= rmse_slide, E2E seed 0)
      - per sample, not per bus: per-bus/-gen RMSE would be dominated by zero-load buses and pinned units (AC exact 0)
-  b) corr_slide: load-bus Pd error correlation matrix (2-step, CORR_CASE at CORR_H)
+  b) corr_slide: load-bus Pd error correlation matrix (2-step, CORR_CASE at CORR_H); no title (MA-tex caption)
   0) totals_slide: RMSE over test samples of the summed Pd error (hatched) vs summed Pg error (solid) per arm:
      2-step AC (best forecaster) | E2E, plus the control route (dotted) = 2-step AC with E2E's load forecast
      (exp1/results/_e2e_pd/phaseB_<case>_h1-6-24.csv): same Pd as E2E, propagated ≈ 1:1 like 2-step
@@ -13,8 +14,10 @@
   2) volume_alloc_slide (absolute errors, the split is exact for |.| only): per test sample, mean MW, x = horizon
      - Σ_g |ΔPg_g| = volume |Σ_g ΔPg_g| + allocation Σ_g |ΔPg_g| − |Σ_g ΔPg_g| (exact split per sample)
      - stacked bar per arm: volume (solid) + allocation (hatched)
-  3) total_scatter_slide: per test sample at SCATTER_H, signed Σ_i ΔPd_i (x) vs Σ_g ΔPg_g (y), y = x dashed
-     - 2-step lies on y ≈ x by construction (ΣPg = ΣPd + losses)
+  3) total_scatter_slide: per test sample at FOCUS_H, signed Σ_i ΔPd_i (x) vs Σ_g ΔPg_g (y), y = x dashed;
+     cols = case, 2-step AC and E2E overlaid
+     - 2-step AC lies on y ≈ x by construction (ΣPg = ΣPd + losses)
+     - DC / surrogate left out: their offset from y = x is optimiser error, not hedging
 """
 from pathlib import Path
 
@@ -27,23 +30,24 @@ from plot_rmse import h_label, CASE_LABELS, CASE_ORDER, EXCLUDED_FC, HORIZONS, S
 
 IN_DIR = Path("exp1/results/_dispatch_diag")
 W = 0.34  # bar width
-SCATTER_H = 1  # E2E decoupling is strongest at t+1
+FOCUS_H = 1  # scatter: E2E decoupling is strongest at t+1
 CORR_CASE, CORR_H = "case118_ieee", 6
+TWO_STEP = ("ac", "dc", "surrogate")
 INK = "0.35"  # schematic: no arm hue
 LABELS = {o: OPT_LABELS[o] for o in ("ac", "e2e")}
 
 
 def load():
-    """best AC arm per horizon (lowest Pg RMSE) + E2E, per available case"""
+    """best arm per 2-step optimiser and horizon (lowest Pg RMSE) + E2E, per available case"""
     out = {}
     for case in CASE_ORDER:
         f = IN_DIR / case / "step1_split.csv"
         if not f.exists():
             continue
         s = pd.read_csv(f)
-        ac = s[s["arm"].str.startswith("ac_") & ~s["arm"].str[3:].isin(EXCLUDED_FC)]
-        best = ac.loc[ac.groupby("H")["pg_rmse"].idxmin()].assign(opt="ac")
-        out[case] = pd.concat([best, s[s["arm"] == "e2e"].assign(opt="e2e")])
+        s["opt"], fc = s["arm"].str.split("_").str[0], s["arm"].str.split("_", n=1).str[1]
+        two = s[s["opt"].isin(TWO_STEP) & ~fc.isin(EXCLUDED_FC)]
+        out[case] = pd.concat([two.loc[two.groupby(["opt", "H"])["pg_rmse"].idxmin()], s[s["opt"] == "e2e"]])
     return out
 
 
@@ -98,14 +102,10 @@ def plot_violins(data, q=100, log=False, name="violin_slide"):
 def plot_corr(data):
     mats = np.load(IN_DIR / CORR_CASE / "step3_corr_mats.npz")
     fc = arm_of(data[CORR_CASE], "ac", CORR_H)[3:]
-    with plt.rc_context(SLIDE_RC):
+    with plt.rc_context(SLIDE_RC | {"font.size": 15}):  # shown at 0.55 text width -> larger text
         fig, a = plt.subplots(figsize=(5.2, 4.4))
         im = a.imshow(mats[f"{fc}_h{CORR_H}"], cmap="RdBu_r", vmin=-1, vmax=1)
-        a.set_xticks([])
-        a.set_yticks([])
-        a.set_xlabel("load bus")
-        a.set_ylabel("load bus")
-        a.set_title(f"2-step $P_d$ error correlation\n{CASE_LABELS[CORR_CASE]}, {h_label(CORR_H)}")
+        a.set(xticks=[], yticks=[], xlabel="load bus", ylabel="load bus")
         fig.colorbar(im, ax=a, fraction=0.046, pad=0.04)
         fig.tight_layout()
         save(fig, "corr_slide")
@@ -211,24 +211,18 @@ def plot_bars(data):
 
 def plot_scatter(data):
     with plt.rc_context(SLIDE_RC):
-        fig, axes = plt.subplots(1, len(data), figsize=(10, 4.0), squeeze=False)
+        fig, axes = plt.subplots(1, len(data), figsize=(3.3 * len(data), 3.4), squeeze=False)
         for ax, (case, d) in zip(axes[0], data.items()):
             smp = pd.read_parquet(IN_DIR / case / "step1_samples.parquet")
-            lim = 0.0
-            for opt in LABELS:
-                arm = d[(d["opt"] == opt) & (d["H"] == SCATTER_H)]["arm"].iloc[0]
-                s = smp[(smp["H"] == SCATTER_H) & (smp["arm"] == arm)]
-                ax.scatter(s["dD_mw"], s["total_mw"], s=4, alpha=0.25, color=ARM_COLORS[opt], lw=0, rasterized=True)
-                lim = max(lim, np.percentile(np.abs(s[["dD_mw", "total_mw"]]), 99.5))
+            pts = {o: smp[(smp["H"] == FOCUS_H) & (smp["arm"] == arm_of(d, o, FOCUS_H))] for o in LABELS}
+            lim = max(np.percentile(np.abs(s[["dD_mw", "total_mw"]]), 99.5) for s in pts.values())
+            for o, s in reversed(pts.items()):  # AC on top: its y = x line stays visible inside the E2E cloud
+                ax.scatter(s["dD_mw"], s["total_mw"], s=4, alpha=0.25, color=ARM_COLORS[o], lw=0, rasterized=True)
             ax.plot([-lim, lim], [-lim, lim], "--", color="0.4", lw=1)
-            ax.set_xlim(-lim, lim)
-            ax.set_ylim(-lim, lim)
-            ax.set_aspect("equal")
-            ax.set_title(f"{CASE_LABELS[case]}, {h_label(SCATTER_H)}")
-            ax.set_xlabel("summed $P_d$ error $\\Sigma_i \\Delta P_{d,i}$ [MW]")
-        axes[0][0].set_ylabel("summed $P_g$ error $\\Sigma_g \\Delta P_g$ [MW]")
+            ax.set(xlim=(-lim, lim), ylim=(-lim, lim), aspect="equal", title=CASE_LABELS[case])
+            ax.set_xlabel("$\\Sigma_i \\Delta P_{d,i}$ [MW]")
+        axes[0][0].set_ylabel("$\\Sigma_g \\Delta P_g$ [MW]")
         handles = [plt.Line2D([], [], ls="", marker="o", color=ARM_COLORS[o], label=LABELS[o]) for o in LABELS]
-        handles.append(plt.Line2D([], [], ls="--", color="0.4", label="$y = x$"))
         fig.legend(handles=handles, loc="upper center", ncol=len(handles), frameon=False, bbox_to_anchor=(0.5, 1.04))
         fig.tight_layout(rect=(0, 0, 1, 0.93))
         save(fig, "total_scatter_slide")

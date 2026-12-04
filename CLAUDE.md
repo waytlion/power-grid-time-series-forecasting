@@ -18,15 +18,22 @@ exp1/generate_metrics/
   expost_pf.py           ex-post AC-PF (pypowsybl, distributed slack): PF-solved dispatch = rebalanced dispatch + feasibility;
                          h<H>/elements/: one row per violating element (≥ expost_pf_v3);
                          --q-limits (sbatch Q_LIMITS=1): PV→PQ at the Q limit, |V| at all buses (→ expost_pf_v4_qlim)
+                         ablations: --experiments <exp> --e2e-prefix <prefix> (sbatch EXPERIMENTS, E2E_PREFIX) + own OUT_DIR
   corrected_gap.py       rebalanced opt gap + Q3 shares from the expost_pf outputs (AC/DC 2-step, surrogate, E2E);
-                         per-element median/P99 + violation_ccdf.csv (exceedance curves) from elements/
+                         per-element median/P99/max + violation_ccdf.csv (exceedance curves) from elements/
   dispatch_diag.py       diagnostics: Pg error by unit class (2-step vs E2E), Pg vs total demand, cross-bus Pd error corr
+  volume_alloc.py        Pg volume / allocation split (MW, all arms + seeds, barnard ~40 min) → results/combined/volume_alloc.csv (table 8)
 exp1/ml_surrogate/build_eval_set.py   forecast profiles → graphkit HeteroData eval sets (only Pd_forecast + Qd_derived in bus.x)
 exp1/thesis_plots/       ALL thesis figures/tables (make_latex_tables.py, plot_*.py, run_residual_pipeline_h1.py,
                          extract_residuals_2step.py) → thesis_plots/figures/; tables_to_svg.py (local, needs
                          latex + dvisvgm) → figures/tables/*.svg + flags tables wider than the thesis text width;
+                         make_nophys_table.py: physics-loss ablation (table13 rows; in: results/_ablation_nophys/);
                          plot_gap.py supply_error_h6 needs the per-timestep ex-post outputs (cluster, or EXPOST_DIR);
-                         Q2/Q3 outputs use the Q-limit ex-post (corrected_gap_qlim.csv); EXPOST_VARIANT=v3 → limits off
+                         Q2/Q3 outputs use the Q-limit ex-post (corrected_gap_qlim.csv); EXPOST_VARIANT=v3 → limits off;
+                         seed std of tables 8/10/11 from results/combined/seeds/corrgap_qlim_s{0,1,2}.csv
+                         (corrected_gap.py --seeds <s>; redo after new seeds)
+                         tables → MA-tex: copy only results/combined/<table>_rows.tex; MA-tex/tables/results/<table>.tex
+                         is a hand-edited wrapper (caption, label, header) that \inputs the rows → edit captions there
 exp1/results/            compare.py output; _archiv/ = superseded runs; _e2e_pd/, _dispatch_diag/ = control arm +
                          copies of <data>/.../dispatch_diag_final step1 outputs (slide plots; '_' -> not aggregated)
 scripts/                 sbatch + helpers: phase1a_*, phase1b.sbatch, phase1c*.sbatch, phase1c_transform_forecasts.py,

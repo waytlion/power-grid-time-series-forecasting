@@ -1,8 +1,8 @@
 """One-shot: Q2 figures, run from repo root.
   - gap_slide: rebalanced gap, cols = case, x = horizon, one line per optimizer, best forecaster per metric
     (same rule + layout as rmse_slide); raw gap left out (under-supply looks cheap before rebalancing)
-  - supply_error_h<H>: per forecast timestep, supply error ΔP = ΣP̂ − ΣP* (what rebalancing corrects), step
-    histograms per arm (best forecaster by rebalanced gap, as table 8; ML seeds pooled); density over all
+  - supply_error_h<H>: per forecast timestep, summed Pg error Σ_g ΔPg_g = ΣP̂g − ΣPg* (what rebalancing corrects), step
+    histograms per arm (best forecaster by rebalanced gap, as table 8; ML arms seed 0); density over all
     timesteps, view = 0.5–99.5 % of all arms pooled (clipping the view drops no data)
     - needs the per-timestep ex-post outputs (cluster: plot_rmse.EXPOST_DIR; override EXPOST_DIR) -> skipped if absent
   - ex-post variant (Q limits on / off): plot_rmse.VARIANT
@@ -16,7 +16,7 @@ from plot_rmse import (CASE_LABELS, CASE_ORDER, CORR_IN, EXPOST_DIR as EXPOST, L
                        finish_slide, h_label, keep_forecasters, optimizer_handles, optimizer_lines, save,
                        style_slide_axes)
 
-FILES = {"ac": "exact_{}", "dc": "dc_{}", "surrogate": "surrogate_{}_s*", "e2e": "e2e_s*"}  # expost_pf tags
+FILES = {"ac": "exact_{}", "dc": "dc_{}", "surrogate": "surrogate_{}_s0", "e2e": "e2e_s0"}  # expost_pf tags
 SUPPLY_H = 6
 
 
@@ -33,7 +33,7 @@ def plot_gap(df):
 
 
 def supply_error(case, h, opt, fc):
-    """per-forecast-timestep ΔP = ΣP̂ − ΣP* [MW] of one arm, ML seeds pooled; no-dispatch timesteps dropped"""
+    """per-forecast-timestep Σ_g ΔPg_g = ΣP̂g − ΣPg* [MW] of one arm, ML arms seed 0; no-dispatch timesteps dropped"""
     files = sorted(EXPOST.glob(f"{case}/h{h}/{FILES[opt].format(fc)}.parquet"))
     assert files, f"no ex-post output for {case} h{h} {opt} {fc}"
     d = pd.concat([pd.read_parquet(f, columns=["pg_pred_mw", "pg_true_mw"]) for f in files])
@@ -54,7 +54,7 @@ def plot_supply_error(df, h=SUPPLY_H):
             ax.axvline(0, color="0.6", lw=0.8)
             ax.set_yticks([])
             ax.set_title(f"{CASE_LABELS[case]}, {h_label(h)}")
-            ax.set_xlabel("supply error $\\Sigma \\hat{P}_g - \\Sigma P_g^*$ [MW]")
+            ax.set_xlabel("summed $P_g$ error $\\Sigma_g \\Delta P_g$ [MW]")  # = total_scatter_slide y-label
         axes[0].set_ylabel("density")
         fig.legend(handles=optimizer_handles(), loc="upper center", ncol=len(OPT_ORDER), frameon=False,
                    bbox_to_anchor=(0.5, 1.04))
