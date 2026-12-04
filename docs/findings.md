@@ -61,7 +61,7 @@ RETRACTED entries stay so they are not re-proposed. ML-arm findings: `~/gridfm-g
     Native categorical bus id: fails ("categorical features not implemented for multi-target tree", xgboost GPU hist).
 - **`--sarima-fit-hours` default changed 17520 → 26280**: all reported results used 17520 ("2.0 years" in logs).
   26280 ≥ the ~18.4k-hour training split → new default = all training data. Re-run or write "most recent two years".
-- **phase1_baseline dead code**: `SNaiveModel` and `GlobalFitLocalApplySARIMA.predict()` are never called. Live paths:
+- **phase1_baseline dead code** (removed 2026-12-04): `SNaiveModel` and `GlobalFitLocalApplySARIMA.predict()` are never called. Live paths:
   inline `pred_naive = full_data[t-lag : t-lag+hor, :, 0].T` (lag 48) and `_infer_single_bus` in evaluation.py. Real
   SARIMA fallback is post-hoc (NaN → SNaive at aggregation); it never fired (0 "Fit failed for bus", 0
   ConvergenceWarnings across case14/118/500 at h1).

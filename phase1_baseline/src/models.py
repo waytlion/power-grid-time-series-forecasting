@@ -27,16 +27,6 @@ def _fit_single_bus(b, bus_data, order, seasonal_order):
     except Exception as e:
         LOGGER.warning("Fit failed for bus %s: %s", b, e)
         return b, None
-    
-class SNaiveModel:
-    def __init__(self, lag=48, forecast_horizon=33):
-        self.lag = lag
-        self.forecast_horizon = forecast_horizon
-
-    def predict(self, history):
-        if len(history) < self.lag:
-            raise ValueError("History shorter than lag!")
-        return history[-self.lag : -self.lag + self.forecast_horizon]
 
 # --- TGT Models ---
 class SpatialAttention(nn.Module):
@@ -102,9 +92,7 @@ class GlobalFitLocalApplySARIMA:
         self.order = order
         self.seasonal_order = seasonal_order
         self.n_jobs = n_jobs
-        self.bus_params = {} # Stores the fitted result wrapper per bus
-        self.failure_count = 0 
-        self.call_count = 0
+        self.bus_params = {}  # fitted SARIMAX params per bus
 
     def fit(self, full_data, train_indices, max_fit_hours=None):
         """
@@ -145,32 +133,3 @@ class GlobalFitLocalApplySARIMA:
         # Reconstruct  bus_params dictionary/list from the parallel results
         for b, fitted_model in results:
             self.bus_params[b] = fitted_model
-
-    def predict(self, history, bus_idx, horizon=33):
-        """
-        Reconstruct a SARIMAX model from the frozen params and forecast.
-        `bus_params[bus_idx]` is now a small params array, not a Results object.
-        """
-        self.call_count += 1
-        params = self.bus_params.get(bus_idx)
-
-        if params is None:
-            self.failure_count += 1
-            return self._naive_fallback(history, horizon)
-
-        try:
-            model = SARIMAX(
-                history,
-                order=self.order,
-                seasonal_order=self.seasonal_order,
-                enforce_stationarity=False,
-                enforce_invertibility=False,
-            )
-            res = model.filter(params)
-            return res.forecast(steps=horizon)
-        except Exception:
-            self.failure_count += 1
-            return self._naive_fallback(history, horizon)
-
-    def _naive_fallback(self, history, horizon):
-        return np.resize(history[-24:], horizon)
