@@ -1,6 +1,4 @@
-"""
-Metric computation functions matching GraphKit's ForecastOPFTask.
-"""
+"""Metrics for the two-step arm, same definitions as the graphkit tasks."""
 
 import pandas as pd
 import numpy as np
@@ -8,7 +6,6 @@ import sys
 from pathlib import Path
 from typing import Dict
 
-# Provide access to gridfm-graphkit-dev
 _kit_path = Path(__file__).resolve().parents[3] / "gridfm-graphkit-dev"
 if str(_kit_path) not in sys.path:
     sys.path.insert(0, str(_kit_path))
@@ -39,27 +36,15 @@ _EPS = 1e-8
 def compute_rmse_by_bus_type(
     bus_df: pd.DataFrame, features: list
 ) -> pd.DataFrame:
-    """
-    Compute RMSE for specified features, split by bus type (PQ/PV/REF).
-    
-    Args:
-        bus_df: Aligned bus dataframe with PQ/PV/REF flags and pred/true columns.
-        features: List of feature names (using parquet names, e.g., ['Vm', 'Va', 'Pg', 'Qg']).
-    
-    Returns:
-        DataFrame with columns [bus_type, feature, rmse, mae, n] (n = bus count
-        for that type, so callers can pool per-bus-equal not per-type-equal).
-    """
+    """RMSE/MAE per bus type (PQ/PV/REF) and feature, n = bus count for pooling."""
     results = []
 
-    # Bus type flags in parquet: PQ, PV, REF
     for bus_type in ["PQ", "PV", "REF"]:
-        # Filter to buses of this type (flag == 1 or True)
         mask = bus_df[f"{bus_type}_true"].astype(bool)
         subset = bus_df[mask]
 
         if len(subset) == 0:
-            continue  # No buses of this type
+            continue
 
         for feat in features:
             error = subset[f"{feat}_pred"] - subset[f"{feat}_true"]
@@ -75,22 +60,13 @@ def compute_rmse_by_bus_type(
 
 
 def compute_generator_rmse(gen_df: pd.DataFrame) -> float:
-    """Compute RMSE for generator active power. Uses parquet column name: p_mw."""
+    """Generator Pg RMSE."""
     squared_error = (gen_df["p_mw_pred"] - gen_df["p_mw_true"]) ** 2
     return np.sqrt(squared_error.mean())
 
 
 def compute_cost_metrics(gen_df: pd.DataFrame) -> Dict[str, float]:
-    """
-    Compute total generation cost and optimality gap.
-    
-    Formula: cost = cp0 + cp1 * pg + cp2 * pg^2
-    
-    Returns:
-        Dict with 'mean_optimality_gap_pct' and related statistics.
-        If 'horizon_step' is present in gen_df, also returns 'horizon_gaps' dict.
-    """
-    # Compute cost per generator. Uses parquet names: p_mw, cp0_eur, cp1_eur_per_mw, cp2_eur_per_mw2
+    """Total cost (cp0 + cp1 pg + cp2 pg^2) and opt. gap [%], also per horizon step if present."""
     for suffix in ["pred", "true"]:
         pg = gen_df[f"p_mw_{suffix}"]
         gen_df[f"cost_{suffix}"] = (
@@ -99,7 +75,7 @@ def compute_cost_metrics(gen_df: pd.DataFrame) -> Dict[str, float]:
             + gen_df[f"cp2_eur_per_mw2_{suffix}"] * pg ** 2
         )
     
-    # Aggregate cost per scenario
+    # cost per scenario
     group_cols = ["load_scenario_idx"]
     if "horizon_step" in gen_df.columns:
         group_cols.append("horizon_step")
@@ -109,7 +85,6 @@ def compute_cost_metrics(gen_df: pd.DataFrame) -> Dict[str, float]:
         "cost_true": "sum",
     }).reset_index()
     
-    # Compute optimality gap (%)
     cost_per_scenario["gap_pct"] = (
         np.abs(cost_per_scenario["cost_pred"] - cost_per_scenario["cost_true"])
         / cost_per_scenario["cost_true"]
@@ -124,28 +99,16 @@ def compute_cost_metrics(gen_df: pd.DataFrame) -> Dict[str, float]:
     }
 
     if "horizon_step" in gen_df.columns:
-        # Compute mean gap per horizon
         horizon_gaps = cost_per_scenario.groupby("horizon_step")["gap_pct"].mean().to_dict()
         results["horizon_gaps"] = horizon_gaps
 
     return results
 
 
-# ---------------------------------------------------------------------------
-# DC-OPF metric functions (DC predictions vs AC ground truth)
-# ---------------------------------------------------------------------------
+# DC-OPF vs AC ground truth
 
 def compute_dc_rmse_by_bus_type(bus_df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Compute RMSE for DC-OPF results vs AC ground truth, split by bus type.
-
-    DC-OPF yields Va_dc and Pg_dc; voltage magnitude is fixed at 1.0 p.u.
-    All are compared against the AC ground-truth columns (Va_true, Pg_true, Vm_true).
-
-    Returns:
-        DataFrame with columns [bus_type, feature, rmse, mae, n] (n = bus count
-        for that type, so callers can pool per-bus-equal not per-type-equal).
-    """
+    """DC RMSE/MAE per bus type vs AC truth (Vm = 1.0 for DC)."""
     results = []
 
     for bus_type in ["PQ", "PV", "REF"]:
@@ -156,17 +119,14 @@ def compute_dc_rmse_by_bus_type(bus_df: pd.DataFrame) -> pd.DataFrame:
             continue
 
         n = len(subset)
-        # Vm: DC assumes flat voltage at 1.0 p.u. - deviation from AC truth
         dev_vm = 1.0 - subset["Vm_true"]
         results.append({"bus_type": bus_type, "feature": "Vm_dc",
                         "rmse": float(np.sqrt((dev_vm ** 2).mean())), "mae": float(dev_vm.abs().mean()), "n": n})
 
-        # Va: DC voltage angle vs AC ground truth
         err_va = subset["Va_dc"] - subset["Va_true"]
         results.append({"bus_type": bus_type, "feature": "Va_dc",
                         "rmse": float(np.sqrt((err_va ** 2).mean())), "mae": float(err_va.abs().mean()), "n": n})
 
-        # Pg: DC bus-level active generation vs AC ground truth
         err_pg = subset["Pg_dc"] - subset["Pg_true"]
         results.append({"bus_type": bus_type, "feature": "dc_Pg_bus",
                         "rmse": float(np.sqrt((err_pg ** 2).mean())), "mae": float(err_pg.abs().mean()), "n": n})
@@ -175,22 +135,13 @@ def compute_dc_rmse_by_bus_type(bus_df: pd.DataFrame) -> pd.DataFrame:
 
 
 def compute_dc_generator_rmse(gen_df: pd.DataFrame) -> float:
-    """Compute RMSE for DC generator active power vs AC ground truth p_mw."""
+    """DC generator Pg RMSE vs AC truth."""
     squared_error = (gen_df["p_mw_dc"] - gen_df["p_mw_true"]) ** 2
     return float(np.sqrt(squared_error.mean()))
 
 
 def compute_dc_cost_metrics(gen_df: pd.DataFrame) -> Dict[str, float]:
-    """
-    Compute DC-OPF generation cost and optimality gap vs AC ground truth.
-
-    Uses p_mw_dc with the predicted cost coefficients (same generators, same
-    coefficients - only the dispatch differs between AC and DC).
-
-    Returns:
-        Dict with 'dc_mean_optimality_gap_pct' and related statistics.
-        If 'horizon_step' is present, also returns 'dc_horizon_gaps' dict.
-    """
+    """DC cost and opt. gap vs AC truth (same cost coefficients)."""
     pg_dc = gen_df["p_mw_dc"]
     gen_df = gen_df.copy()
     gen_df["cost_dc"] = (
@@ -199,7 +150,6 @@ def compute_dc_cost_metrics(gen_df: pd.DataFrame) -> Dict[str, float]:
         + gen_df["cp2_eur_per_mw2_pred"] * pg_dc ** 2
     )
 
-    # Reuse the already-computed AC true cost column if present, otherwise compute
     if "cost_true" not in gen_df.columns:
         pg_true = gen_df["p_mw_true"]
         gen_df["cost_true"] = (
@@ -237,14 +187,7 @@ def compute_dc_cost_metrics(gen_df: pd.DataFrame) -> Dict[str, float]:
 
 
 def compute_dc_branch_rmse(branch_aligned: pd.DataFrame) -> Dict[str, float]:
-    """
-    Compute RMSE for DC branch flows vs AC ground truth.
-
-    Compares pf_dc, pt_dc (from DC-OPF) against pf_true, pt_true (from AC ground truth).
-
-    Returns:
-        Dict with 'dc_rmse_pf' and 'dc_rmse_pt'.
-    """
+    """RMSE of DC branch flows (pf, pt) vs AC truth."""
     rmse_pf = float(np.sqrt(((branch_aligned["pf_dc"] - branch_aligned["pf_true"]) ** 2).mean()))
     rmse_pt = float(np.sqrt(((branch_aligned["pt_dc"] - branch_aligned["pt_true"]) ** 2).mean()))
     return {
@@ -260,14 +203,11 @@ def format_2step_tensors(
     num_nodes: int,
     num_scenarios: int
 ):
-    """
-    Map flat arrays from datakit into exactly scaled PyG disjoint graphs.
-    """
+    """Flat datakit arrays -> disjoint PyG-style graphs."""
     S = num_scenarios
     N = num_nodes
     num_nodes_total = S * N
     
-    # 1. Bus data
     bus_data_pred = torch.zeros((num_nodes_total, max(VM_OUT, VA_OUT, PG_OUT, QG_OUT) + 1), dtype=torch.float32)
     bus_data_pred[:, VM_OUT] = torch.tensor(predictions_dict["VM_OUT"], dtype=torch.float32)
     bus_data_pred[:, VA_OUT] = torch.tensor(predictions_dict["VA_OUT"], dtype=torch.float32)
@@ -280,18 +220,17 @@ def format_2step_tensors(
     bus_data_orig[:, GS] = torch.tensor(true_data_dict["GS"], dtype=torch.float32)
     bus_data_orig[:, BS] = torch.tensor(true_data_dict["BS"], dtype=torch.float32)
 
-    # 2. Topology expansion
     base_from = torch.tensor(topology_dict["from_bus"], dtype=torch.long)
     base_to = torch.tensor(topology_dict["to_bus"], dtype=torch.long)
     E = len(base_from)
     
-    # Batch shift logic:
-    offsets = torch.arange(S, dtype=torch.long).unsqueeze(1) * N  # [S, 1]
+    # shift node indices per scenario
+    offsets = torch.arange(S, dtype=torch.long).unsqueeze(1) * N
     
-    from_bus_global = (base_from.unsqueeze(0) + offsets).flatten() # [S * E]
-    to_bus_global = (base_to.unsqueeze(0) + offsets).flatten()     # [S * E]
+    from_bus_global = (base_from.unsqueeze(0) + offsets).flatten()
+    to_bus_global = (base_to.unsqueeze(0) + offsets).flatten()
     
-    # Admittances (repeat identical topology S times)
+    # same topology for all S
     Yff_r = torch.tensor(topology_dict["Yff_r"], dtype=torch.float32).repeat(S)
     Yff_i = torch.tensor(topology_dict["Yff_i"], dtype=torch.float32).repeat(S)
     Yft_r = torch.tensor(topology_dict["Yft_r"], dtype=torch.float32).repeat(S)
@@ -302,7 +241,7 @@ def format_2step_tensors(
     Ytt_r = torch.tensor(topology_dict["Ytt_r"], dtype=torch.float32).repeat(S)
     Ytt_i = torch.tensor(topology_dict["Ytt_i"], dtype=torch.float32).repeat(S)
 
-    # Bi-directional Forward Edge mapping (from_bus -> to_bus)
+    # forward edges
     edge_index_fwd = torch.stack([from_bus_global, to_bus_global], dim=0)
     edge_attr_fwd = torch.zeros((E * S, max(YFF_TT_R, YFF_TT_I, YFT_TF_R, YFT_TF_I) + 1), dtype=torch.float32)
     edge_attr_fwd[:, YFF_TT_R] = Yff_r
@@ -310,11 +249,10 @@ def format_2step_tensors(
     edge_attr_fwd[:, YFT_TF_R] = Yft_r
     edge_attr_fwd[:, YFT_TF_I] = Yft_i
 
-    # Bi-directional Reverse Edge mapping (to_bus -> from_bus)
+    # reverse edges
     edge_index_rev = torch.stack([to_bus_global, from_bus_global], dim=0)
     edge_attr_rev = torch.zeros((E * S, max(YFF_TT_R, YFF_TT_I, YFT_TF_R, YFT_TF_I) + 1), dtype=torch.float32)
-    # Important: the physics equations view 'from' from the first element of edge_index.
-    # Therefore, the reversed perspective requires mapping Ytt to Yff.
+    # physics takes 'from' as the first index, so reversed edges need Ytt as Yff
     edge_attr_rev[:, YFF_TT_R] = Ytt_r
     edge_attr_rev[:, YFF_TT_I] = Ytt_i
     edge_attr_rev[:, YFT_TF_R] = Ytf_r
@@ -331,22 +269,18 @@ def compute_algebraic_power_residuals(
     topology_df: pd.DataFrame,
     chunk_size: int = 500
 ) -> Dict[str, float]:
-    """
-    Offline calculation mapping DataFrames -> Tensors and returning exactly computed P/Q residuals
-    via purely algebraic PhysicsModules natively on CPU, processed in chunks to keep memory usage low.
-    """
+    """P/Q residuals with the graphkit physics layers, in chunks to save memory."""
     if bus_aligned.empty:
         return {"mae_residual_p_mw": float("nan"), "mae_residual_q_mvar": float("nan")}
         
     unique_scenarios = sorted(bus_aligned["pred_flat_idx"].unique())
     num_nodes = len(bus_aligned) // len(unique_scenarios)
     
-    # Sort so arrays map natively 0 -> N_total elements logically (grouped by prediction instance!)
     bus_aligned = bus_aligned.sort_values(["pred_flat_idx", "bus"]).reset_index(drop=True)
     
     baseMVA = 100.0
     
-    # Obtain static base topology from any one scenario (e.g. index 0).
+    # topology from one scenario
     base_topology = topology_df[topology_df['load_scenario_idx'] == topology_df['load_scenario_idx'].iloc[0]]
     topo_dict = {
         "from_bus": base_topology["from_bus"].values,
@@ -413,17 +347,9 @@ def extract_per_bus_residuals(
     mode: str = "ac",
     chunk_size: int = 500,
 ) -> pd.DataFrame:
-    """Per-bus SIGNED power-balance residuals in physical units, for AC or DC dispatch.
-
-    Same physics/tensor path as compute_(dc_)algebraic_power_residuals, but keeps
-    the per-bus value instead of collapsing to a MAE. res_P/res_Q are computed in
-    p.u. and returned in MW/MVAr (x baseMVA). Row order is preserved, so each output
-    row maps 1:1 to a (pred_flat_idx, bus) observation.
-
-    - mode="ac": dispatch = (Vm_pred, Va_pred, Pg_pred, Qg_pred)
-    - mode="dc": dispatch = (Vm=1, Va_dc, Pg_dc, Qg=0)  [DC-OPF scored via AC equations]
-
-    Returns tidy DataFrame: [pred_flat_idx, bus, res_p_mw, res_q_mvar].
+    """
+    Signed per-bus residuals in MW/MVAr, row order kept.
+    ac: (Vm, Va, Pg, Qg) predicted, dc: (1, Va_dc, Pg_dc, 0)
     """
     if mode not in ("ac", "dc"):
         raise ValueError(f"mode must be 'ac' or 'dc', got {mode!r}")
@@ -435,7 +361,6 @@ def extract_per_bus_residuals(
     unique_scenarios = sorted(bus_aligned["pred_flat_idx"].unique())
     num_nodes = len(bus_aligned) // len(unique_scenarios)
 
-    # Sort so flattened node arrays map 0 -> N_total grouped by prediction instance.
     bus_aligned = bus_aligned.sort_values(["pred_flat_idx", "bus"]).reset_index(drop=True)
 
     baseMVA = 100.0
@@ -471,7 +396,7 @@ def extract_per_bus_residuals(
                 "PG_OUT": chunk_df["Pg_pred"].values / baseMVA,
                 "QG_OUT": chunk_df["Qg_pred"].values / baseMVA,
             }
-        else:  # dc: Vm=1, Va=Va_dc, Pg=Pg_dc, Qg=0
+        else:
             pred_dict = {
                 "VM_OUT": np.ones_like(chunk_df["Va_dc"].values),
                 "VA_OUT": chunk_df["Va_dc"].values * (np.pi / 180.0),
@@ -508,11 +433,7 @@ def _attach_seasonal_naive_baseline(
     seasonality: int,
     horizon_col: str | None,
 ) -> pd.DataFrame:
-    """Attach seasonal naive baseline per row using y_{t+h-seasonality}.
-
-    For each row (origin t, horizon h), the baseline prediction is the observed
-    value at target index (t+h) shifted by `seasonality`.
-    """
+    """Seasonal naive baseline: y at t+h-seasonality."""
     out = df.copy()
     out["load_scenario_idx"] = pd.to_numeric(out["load_scenario_idx"], errors="raise").astype(int)
     out["bus_id"] = pd.to_numeric(out["bus_id"], errors="raise").astype(int)
@@ -524,7 +445,6 @@ def _attach_seasonal_naive_baseline(
     else:
         out["target_load_scenario_idx"] = out["load_scenario_idx"]
 
-    # Build true time series by bus and target time index, then shift by seasonality.
     base = (
         out[["bus_id", "target_load_scenario_idx", "true"]]
         .drop_duplicates(subset=["bus_id", "target_load_scenario_idx"], keep="first")
@@ -542,7 +462,7 @@ def _attach_seasonal_naive_baseline(
 
 
 def _compute_basic_errors(y_true: np.ndarray, y_pred: np.ndarray) -> tuple[float, float, float, float]:
-    """Return (rmse, mae, wmape, mse)."""
+    """(rmse, mae, wmape, mse)"""
     error = y_pred - y_true
     abs_error = np.abs(error)
     sq_error = error ** 2
@@ -561,7 +481,7 @@ def compute_forecast_metrics_table(
     methods: list[str],
     seasonality: int = 48,
 ) -> pd.DataFrame:
-    """Compute forecast metrics per model for each horizon and a GLOBAL row."""
+    """Forecast metrics per model and horizon + GLOBAL row."""
     required = {"load_scenario_idx", "bus_id", "true"}
     missing = required - set(forecasts_df.columns)
     if missing:
@@ -693,24 +613,17 @@ def compute_dc_algebraic_power_residuals(
     topology_df: pd.DataFrame,
     chunk_size: int = 500
 ) -> Dict[str, float]:
-    """
-    Offline calculation mapping dataframes-> tensors
-    --> returning computed P/Q residuals
-    for using AC-PhysicsModules from graphkit, processed in chunks to keep memory usage low.
-    DC-OPF uses: Vm = 1.0, Va = Va_dc, Pg = Pg_dc, Qg = 0.
-    """
+    """DC residuals with the AC physics layers: Vm = 1, Va = Va_dc, Pg = Pg_dc, Qg = 0."""
     if bus_aligned.empty or "Va_dc" not in bus_aligned.columns or "Pg_dc" not in bus_aligned.columns:
         return {"dc_mae_residual_p_mw": float("nan"), "dc_mae_residual_q_mvar": float("nan")}
 
     unique_scenarios = sorted(bus_aligned["pred_flat_idx"].unique())
     num_nodes = len(bus_aligned) // len(unique_scenarios)
 
-    # Sort so arrays map  0 -> N_total elements logically (grouped by prediction instance!)
     bus_aligned = bus_aligned.sort_values(["pred_flat_idx", "bus"]).reset_index(drop=True)
 
     baseMVA = 100.0
 
-    # Obtain static base topology from any one scenario (e.g. index 0).
     base_topology = topology_df[topology_df['load_scenario_idx'] == topology_df['load_scenario_idx'].iloc[0]]
     topo_dict = {
         "from_bus": base_topology["from_bus"].values,
@@ -740,7 +653,6 @@ def compute_dc_algebraic_power_residuals(
 
         pred_dict = {
             "VM_OUT": np.ones_like(chunk_df["Va_dc"].values),
-            # Convert Va_dc to radians
             "VA_OUT": chunk_df["Va_dc"].values * (np.pi / 180.0),
             "PG_OUT": chunk_df["Pg_dc"].values / baseMVA,
             "QG_OUT": np.zeros_like(chunk_df["Pg_dc"].values),
@@ -773,10 +685,7 @@ def compute_dc_algebraic_power_residuals(
 
 
 def compute_ac_branch_rmse(branch_aligned: pd.DataFrame) -> Dict[str, float]:
-    """
-    Compute RMSE for AC predicted branch flows vs AC ground truth.
-    Compares pf_pred, pt_pred against pf_true, pt_true.
-    """
+    """RMSE of AC branch flows (pf, pt) vs truth."""
     if branch_aligned.empty or "pf_pred" not in branch_aligned.columns:
         return {"rmse_pf": float("nan"), "rmse_pt": float("nan")}
     rmse_pf = float(np.sqrt(((branch_aligned["pf_pred"] - branch_aligned["pf_true"]) ** 2).mean()))
@@ -788,7 +697,7 @@ def compute_ac_branch_rmse(branch_aligned: pd.DataFrame) -> Dict[str, float]:
 
 
 def _angle_diff_per_branch(bus_df: pd.DataFrame, branch_df: pd.DataFrame, va_col: str) -> np.ndarray:
-    """Voltage-angle difference (va_from - va_to) per branch row, aligned to branch_df."""
+    """Angle difference per branch."""
     from_col = "from_bus_true" if "from_bus_true" in branch_df.columns else "from_bus"
     to_col = "to_bus_true" if "to_bus_true" in branch_df.columns else "to_bus"
     align_col = (
@@ -822,29 +731,18 @@ def compute_feasibility_metrics(
     mode: str = "ac",
     tol: float = 1e-5,
 ) -> Dict[str, float]:
-    """Feasibility statistics standard in the learning-to-OPF literature, per
-    constraint type (vm, pg, qg, thermal, angle) and overall.
-
-    Canonical quintet per constraint type:
-      - ``{t}_viol_count``: number of violating elements
-      - ``{t}_viol_mean``: mean violation magnitude over ALL elements (one-sided)
-      - ``{t}_viol_max``: max violation magnitude
-      - ``{t}_viol_rate``: violating elements / total
-      - ``{t}_scenario_viol_rate``: scenarios with >=1 violation / total scenarios
-    ``fully_scenario_viol_rate`` is the fraction of scenarios with any violation of
-    any type. Keys are prefixed ``dc_`` for DC mode.
-
-    Units: vm [p.u.], pg [MW], qg [MVAr], thermal [MVA], angle [deg].
+    """
+    Constraint violations per type (vm, pg, qg, thermal, angle): count, mean (over all
+    elements), max, rate and scenario rate. Units: p.u., MW, MVAr, MVA, deg. dc_ prefix in DC mode.
     """
     prefix = "" if mode == "ac" else "dc_"
     scen_bus = "pred_flat_idx" if "pred_flat_idx" in bus_df.columns else "load_scenario_idx"
     scen_gen = "pred_flat_idx" if "pred_flat_idx" in gen_df.columns else "load_scenario_idx"
     scen_br = "pred_flat_idx" if "pred_flat_idx" in branch_df.columns else "load_scenario_idx"
 
-    # (magnitude per element, scenario per element) for each constraint type
     per_type: Dict[str, tuple] = {}
 
-    # Voltage magnitude (DC: flat 1.0 p.u.)
+    # Vm (DC: 1.0)
     vm = np.ones(len(bus_df)) if mode == "dc" else bus_df["Vm_pred"].values
     vm_mag = (
         np.maximum(0.0, bus_df["min_vm_pu_true"].values - vm)
@@ -852,7 +750,7 @@ def compute_feasibility_metrics(
     )
     per_type["vm"] = (vm_mag, bus_df[scen_bus].values)
 
-    # Generator active power limits
+    # Pg
     pg = gen_df["p_mw_dc"].values if mode == "dc" else gen_df["p_mw_pred"].values
     pg_mag = (
         np.maximum(0.0, gen_df["min_p_mw_true"].values - pg)
@@ -860,13 +758,8 @@ def compute_feasibility_metrics(
     )
     per_type["pg"] = (pg_mag, gen_df[scen_gen].values)
 
-    # Generator reactive power limits, aggregated to the bus (predicted Qg is
-    # bus-level). Checked only at generator buses (inner join) - reactive limits
-    # do not apply at pure load buses, matching graphkit's PV/REF convention.
-    # DC-OPF carries no reactive power, so Qg violations are omitted.
+    # Qg per bus, only at gen buses, not in DC
     if mode == "ac" and "Qg_pred" in bus_df.columns and "min_q_mvar_true" in gen_df.columns:
-        # After align_opf_results merges on ["load_scenario_idx", "idx"], the "bus"
-        # column from each side gets a suffix -> use "bus_true" if present, else "bus".
         bus_col_gen = "bus_true" if "bus_true" in gen_df.columns else "bus"
         q_lim = (
             gen_df.groupby([scen_gen, bus_col_gen])[["min_q_mvar_true", "max_q_mvar_true"]]
@@ -883,7 +776,7 @@ def compute_feasibility_metrics(
         )
         per_type["qg"] = (qg_mag, b[scen_bus].values)
 
-    # Branch thermal limits (apparent power vs rate_a)
+    # thermal
     rate_a = branch_df["rate_a_true"].values
     valid_rate = (rate_a > 0.0) & (~np.isnan(rate_a))
     if mode == "ac":
@@ -896,7 +789,7 @@ def compute_feasibility_metrics(
     thermal_mag[valid_rate] = np.maximum(0.0, np.maximum(s_from, s_to)[valid_rate] - rate_a[valid_rate])
     per_type["thermal"] = (thermal_mag[valid_rate], branch_df[scen_br].values[valid_rate])
 
-    # Branch angle-difference limits
+    # angle difference
     va_col = "Va_pred" if mode == "ac" else "Va_dc"
     if va_col in bus_df.columns:
         ang_diff = _angle_diff_per_branch(bus_df, branch_df, va_col)
@@ -917,8 +810,6 @@ def compute_feasibility_metrics(
     for t, (mag, sc) in per_type.items():
         viol = mag > tol
         n_total = len(mag)
-        # Canonical quintet per constraint type. viol_mean is over ALL elements
-        # (incl. non-violating), one-sided/two-sided per _mag construction above.
         out[f"{prefix}{t}_viol_count"] = int(viol.sum())
         out[f"{prefix}{t}_viol_mean"] = float(mag.mean()) if n_total else 0.0
         out[f"{prefix}{t}_viol_max"] = float(mag.max()) if n_total else 0.0

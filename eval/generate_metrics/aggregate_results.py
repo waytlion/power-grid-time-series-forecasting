@@ -1,31 +1,10 @@
 """
-Aggregate Phase 1c results across all arms into one comparison table.
+Collect Phase 1c results of all arms into one long table
+(case, horizon, optimizer, forecaster, seed, metric, value), then mean/std over seeds.
 
-Tidy long schema: case, horizon, optimizer, forecaster, seed, metric, value
-  optimizer  in {ac, dc, surrogate, e2e}
-  forecaster in {xgb, sarima, snaive, true, none}   (none = E2E)
-
-Each arm is read from its NATIVE location (no unified copy tree):
-  - exact + 2-step (ac/dc)  <- compare.py output  results/<run>/<forecaster>/<case>_metrics.csv
-                               (one CSV holds AC + DC together; prefixes split the two optimizers,
-                                horizon from <run> name, forecaster from the sub-dir, seed=None)
-  - surrogate / e2e         <- graphkit eval  <experiment_dir>/*/artifacts/test/<case>_metrics.csv
-                               (--mlruns-dir points straight at the mlflow EXPERIMENT dir(s)
-                                <mlruns_root>/<experiment_id>, whose immediate children are runs;
-                                identity from the run NAME, no tags:
-                                {arm}_{case}_{forecaster}_h{H}_s{S} / base_e2e_{case}_h{H}_s{S})
-Only canonical-schema CSVs are ingested (marker metric "Mean Optimality Gap"); older-format
-files are skipped so mixed-vintage stores can be pointed at directly.
-
-Timing stays in each producer's native location and is combined onto the quality grid:
-  - forecast infer/train          <- timing_benchmark.csv
-  - AC/DC solve                   <- datakit runtime_data.parquet (per-scenario 'ac' and 'dc' cols)
-  - surrogate/E2E forward + train <- rows inside the eval metrics.csv
-Emitted per (case,horizon,optimizer,forecaster,seed): opf_step_infer_s, opf_step_infer_total_min,
-full_pipeline_infer_s, full_pipeline_infer_total_min, train_time_min.
-All per-sample values are per scenario (= one dispatch decision); totals are over the same scenarios.
-
-Then reduce over seed -> mean for the stochastic ML arms.
+- ac/dc: compare.py CSVs, results/<run>/<forecaster>/<case>_metrics.csv
+- surrogate/e2e: graphkit eval CSVs in the given mlflow experiment dirs, identity from run name
+- timing: timing_benchmark.csv (forecasters), datakit runtime_data.parquet (AC/DC), eval CSV rows (ML)
 """
 
 import argparse
@@ -36,12 +15,12 @@ from pathlib import Path
 
 import pandas as pd
 
-FORECASTERS = {"xgb", "xgb_tot", "sarima", "snaive", "tgt", "true"}  # xgb_tot = XGB + total-load lags (A2)
-TIMED_FORECASTERS = ("xgb", "sarima")  # measured in timing_benchmark.csv
-ZERO_FORECASTERS = ("snaive", "true")  # lookup baseline / perfect-info ref -> no forecast cost
-CANON_MARKER = "Mean Optimality Gap"   # present in every current-schema CSV; absent in old ones
+FORECASTERS = {"xgb", "xgb_tot", "sarima", "snaive", "tgt", "true"}
+TIMED_FORECASTERS = ("xgb", "sarima")
+ZERO_FORECASTERS = ("snaive", "true")  # no forecast cost
+CANON_MARKER = "Mean Optimality Gap"  # only in current-format CSVs
 
-# timing rows carried inside an ML eval CSV (kept out of the quality metrics)
+# timing rows in the ML eval CSVs
 _INFER_PER, _INFER_TOT, _TRAIN_TOT = (
     "Inference time model-only per sample (s)",
     "Inference time model-only (s)",
@@ -49,12 +28,10 @@ _INFER_PER, _INFER_TOT, _TRAIN_TOT = (
 )
 
 
-# ---------------------------------------------------------------------------
-# Shared helpers
-# ---------------------------------------------------------------------------
+# helpers
 
 def _horizon(name):
-    """Horizon integer from a dir name like case118_ieee_horizon24_3yr / horizon_24."""
+    """Horizon from a dir name like case118_ieee_horizon24_3yr."""
     m = re.search(r"horizon_?(\d+)", name)
     return m.group(1) if m else None
 
@@ -64,14 +41,13 @@ def _case(csv):
 
 
 def _long(csv):
-    """compare-format CSV -> long df [metric, value] (numeric), or None if not canonical."""
+    """compare-format CSV -> [metric, value], None if old format."""
     df = pd.read_csv(csv)
     if not {"Metric", "Value"}.issubset(df.columns):
         return None
     out = pd.DataFrame({"metric": df["Metric"].astype(str).str.strip(),
                         "value": pd.to_numeric(df["Value"], errors="coerce")})
-    # marker is bare in ML eval CSVs but AC/DC-prefixed in compare.py CSVs (stripped later);
-    # test both forms so 2-step files aren't mistaken for old-schema and dropped.
+    # marker has an AC/DC prefix in compare.py CSVs
     if CANON_MARKER not in set(out["metric"].str.replace(r"^(AC|DC) ", "", regex=True)):
         return None
     return out.dropna(subset=["value"]).reset_index(drop=True)
@@ -89,20 +65,13 @@ def _read_tags(run_dir):
     return out
 
 
-# ---------------------------------------------------------------------------
-# Quality: exact + 2-step (compare.py output)
-# ---------------------------------------------------------------------------
+# exact + 2-step (compare.py)
 
 def collect_exact(results_root):
-    """Tidy ac/dc rows from every canonical compare.py CSV under results_root.
-
-    Layout <results_root>/<run>/<forecaster>/<case>_metrics.csv. One CSV holds AC + DC;
-    the 'AC '/'DC ' prefix picks the optimizer (and is stripped so both share metric names),
-    un-prefixed metrics (forecast error, residuals) belong to the AC-OPF arm.
-    """
+    """ac/dc rows from all compare.py CSVs; AC/DC prefix picks the optimizer, unprefixed rows go to AC."""
     frames = []
     for csv in glob(os.path.join(results_root, "**", "*_metrics.csv"), recursive=True):
-        # leading-underscore dirs (e.g. _archiv) hold superseded runs - excluded by convention.
+        # skip _archiv etc.
         if any(part.startswith("_") for part in Path(csv).relative_to(results_root).parts):
             continue
         forecaster, run = Path(csv).parent.name, Path(csv).parent.parent.name
@@ -119,21 +88,12 @@ def collect_exact(results_root):
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
-# ---------------------------------------------------------------------------
-# Quality + timing: surrogate / e2e (graphkit eval CSVs, identity from run name)
-# ---------------------------------------------------------------------------
+# surrogate / e2e
 
 def _ml_identity(run_name):
-    """(optimizer, forecaster, horizon, seed) parsed from the run name (no tags).
-
-    surrogate_case118_ieee_xgb_h24_s0: h<H>/s<S> tokens give horizon/seed, and the token
-    before h<H> is the forecaster. E2E runs (final_thesis_runs experiment) carry a "base_"
-    prefix ahead of the arm token: base_e2e_case118_h24_s0.
-
-    Anchored on the first and last token (arm first, s<S> last) so variant runs that merely
-    contain the right keywords - e2e_case118_h24_s0 (missing the base_ prefix),
-    e2e_case118_h24_s0_tcn_linear (extra trailing tokens) - are rejected instead of silently
-    merged into the real seed grid.
+    """
+    (optimizer, forecaster, horizon, seed) from the run name, e.g. surrogate_case118_ieee_xgb_h24_s0
+    or base_e2e_case118_h24_s0. Anything else (variant runs) is rejected.
     """
     toks = run_name.split("_")
     if len(toks) >= 3 and toks[0] == "base" and toks[1] == "e2e" and re.fullmatch(r"s\d+", toks[-1]):
@@ -148,19 +108,13 @@ def _ml_identity(run_name):
         forecaster = "none"
     else:
         i = next((j for j, t in enumerate(toks) if re.fullmatch(r"h\d+", t)), 0)
-        two = "_".join(toks[max(i - 2, 0):i])  # two-token forecasters, e.g. xgb_tot
+        two = "_".join(toks[max(i - 2, 0):i])  # e.g. xgb_tot
         forecaster = two if two in FORECASTERS else (toks[i - 1] if i > 0 else "none")
     return optimizer, forecaster, horizon, seed
 
 
 def collect_ml(experiment_dirs):
-    """-> (quality_df, ml_timing) for surrogate/e2e runs across one or more mlflow experiments.
-
-    Each dir is an mlflow EXPERIMENT dir (<mlruns_root>/<experiment_id>) whose immediate
-    children are runs - the caller picks the experiment(s), the script does not search for
-    them. ml_timing[(case, horizon, optimizer, forecaster, seed)] = {opf_s, total_min,
-    train_min}, read straight from the eval CSV's timing rows.
-    """
+    """(quality_df, ml_timing) for surrogate/e2e runs in the given mlflow experiment dirs."""
     frames, timing = [], {}
     for root in experiment_dirs:
         for csv in glob(os.path.join(root, "*", "artifacts", "test", "*_metrics.csv")):
@@ -184,12 +138,10 @@ def collect_ml(experiment_dirs):
     return (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()), timing
 
 
-# ---------------------------------------------------------------------------
-# Timing sources for the exact / 2-step arm
-# ---------------------------------------------------------------------------
+# timing for exact / 2-step
 
 def collect_forecast_timing(timing_csv):
-    """-> {(case, horizon, forecaster): {'infer_s', 'train_min'}} from timing_benchmark.csv."""
+    """{(case, horizon, forecaster): {infer_s, train_min}} from timing_benchmark.csv"""
     out = {}
     if not timing_csv or not os.path.exists(timing_csv):
         return out
@@ -198,7 +150,7 @@ def collect_forecast_timing(timing_csv):
         tsteps = float(r.get("test_timesteps", 0) or 0)
         for m in TIMED_FORECASTERS:
             per_scen = r.get(f"{m}_infer_per_scenario")
-            if per_scen is None or pd.isna(per_scen):  # CSVs written before the source fix
+            if per_scen is None or pd.isna(per_scen):  # old CSVs
                 it = float(r.get(f"{m}_infer_time", 0) or 0)
                 per_scen = it / tsteps if tsteps else 0.0
             out[(case, h, m)] = {"infer_s": float(per_scen),
@@ -209,17 +161,11 @@ def collect_forecast_timing(timing_csv):
 
 
 def collect_datakit_solve(datakit_root):
-    """-> {(case, horizon, forecaster, optimizer): {'per_dispatch_s', 'total_min'}} from
-    runtime_data.parquet. optimizer in {'ac', 'dc'}: both solves are timed per scenario in
-    their own columns ('ac', 'dc').
-
-    Layout <root>/<run>/<forecaster>/<network>/raw/runtime_data.parquet;
-    horizon from <run>, case from <network> (same string as the quality-CSV case).
-    """
+    """{(case, horizon, forecaster, optimizer): {per_dispatch_s, total_min}} from runtime_data.parquet"""
     out = {}
     if not datakit_root:
         return out
-    # fixed depth: a recursive glob would descend into the partitioned parquet dirs and blow up.
+    # fixed depth, recursive glob would go into the parquet partitions
     for p in glob(os.path.join(datakit_root, "*", "*", "*", "raw", "runtime_data.parquet")):
         case, forecaster, horizon = (Path(p).parents[1].name, Path(p).parents[2].name,
                                      _horizon(Path(p).parents[3].name))
@@ -236,12 +182,10 @@ def collect_datakit_solve(datakit_root):
     return out
 
 
-# ---------------------------------------------------------------------------
-# Combine timing onto the quality grid
-# ---------------------------------------------------------------------------
+# timing onto the quality grid
 
 def build_timing_rows(quality, forecast_t, datakit_t, ml_timing):
-    """Emit timing metrics for each (case,horizon,optimizer,forecaster,seed) in the grid."""
+    """Timing metrics per (case, horizon, optimizer, forecaster, seed)."""
     rows = []
     keys = quality[["case", "horizon", "optimizer", "forecaster", "seed"]].drop_duplicates()
     for _, k in keys.iterrows():
@@ -273,14 +217,14 @@ def build_timing_rows(quality, forecast_t, datakit_t, ml_timing):
             full_s = opf_s + fc_infer
             emit("full_pipeline_infer_s", full_s)
             if opf_total is not None:
-                # forecast cost over the same n = opf_total / opf_s dispatches as the OPF step
+                # forecast cost for the same number of dispatches
                 emit("full_pipeline_infer_total_min", opf_total * full_s / opf_s)
         emit("train_time_min", fc_train + model_train)
     return pd.DataFrame(rows)
 
 
 def reduce_over_seed(tidy):
-    """mean + std over seed; deterministic arms (seed=None) pass through as n=1 (std NaN)."""
+    """mean + std over seeds, deterministic arms pass through (n=1)."""
     keys = ["case", "horizon", "optimizer", "forecaster", "metric"]
     return tidy.groupby(keys, dropna=False)["value"].agg(["mean", "std", "count"]).reset_index()
 

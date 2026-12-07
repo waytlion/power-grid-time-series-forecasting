@@ -1,18 +1,14 @@
-"""Physics-loss ablation (E2E, case118, H=24, 3 seeds each) -> table rows, run from repo root.
-  - in: results/_ablation_nophys/ ('_' -> not aggregated): metrics_<arm>_s<S>.csv (run metrics), corrected_gap.py
-    on the Q-limit ex-post per seed: seeds/corrgap_qlim_s<S>.csv (base) and cg_ablation_s<S>.csv
-  - table13_nophys_rows.tex: mean +/- std over seeds; violation "mean" = mean violation per violating element
-"""
+"""Physics-loss ablation (E2E, case118, H=24, 3 seeds) -> table rows (mean +/- std), run from repo root."""
 import pandas as pd
 
 IN = "eval/results/_ablation_nophys"
 OUT = "eval/results/combined/table13_nophys_rows.tex"
 SEEDS = (0, 1, 2)
-ARMS = {  # arm (= table column order) -> per-seed corrected_gap CSV
+ARMS = {
     "base": "eval/results/combined/seeds/corrgap_qlim_s{}.csv",
     "nophys": f"{IN}/cg_ablation_s{{}}.csv",
 }
-ROWS = [  # source, metric, row label, display scale, decimals
+ROWS = [  # source, metric, label, scale, decimals
     ("run", "Generator Pg RMSE", "RMSE $P_g$ [MW]", 1, 2),
     ("run", "Vm RMSE", "RMSE $|V|$ [$10^{-3}$\\,p.u.]", 1e3, 2),
     ("run", "Va RMSE", "RMSE $\\theta$ [deg]", 1, 2),

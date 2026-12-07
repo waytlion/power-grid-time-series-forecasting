@@ -1,21 +1,9 @@
-"""corrected_gap.csv -> Q3 table slides, one per constraint group, run from repo root.
-  - after the ex-post AC-PF; cell = share of elements with a violation (mean violation per violating element),
-    grey line = share of test samples with >= 1 violation; shaded = lowest element share per row
-  - needs the per-element sums (corrected_gap "... Mean (unit)" metrics)
-  - forecaster = lowest rebalanced gap per (case, horizon, optimizer): same operating state as gap_slide row 1
-  - feasibility_slide (thermal): case14 omitted (0 everywhere)
-  - zero-checks (diverged PF, insufficient headroom, Pg out of limits, case14 thermal) asserted here, not shown on the figure
-  - violation_ccdf_h<H>: exceedance curve of the violation per violating element (seeds pooled, corrected_gap.py
-    --ccdf-out); rows = constraint group, cols = case, line = arm; median / P99 where a curve crosses 0.5 / 0.01
-  - violation_share: share of violated elements per forecast timestep (% el., mean over seeds) over H; same metric
-    as the grid comparison in the text; same grid as violation_ccdf, log y -> zeros = hollow markers on a "0" row
-  - violation_box_<case>: distribution of the violation per violating element, cols = H (box P25-P75, median, mean
-    diamond, whiskers P1-P99 interpolated on the violation_ccdf levels, cross = max from corrected_gap);
-    right: % elements violated per sample
-  - violation_hist: same distributions as histograms (exact counts, violation_hist.csv), cells = case x H,
-    thermal | |V| side by side
-  - ex-post variant: plot_rmse.VARIANT; Q limits on -> no Qg row (0 by construction), |V| over all buses, diverged PF
-    not zero-checked (case500)
+"""corrected_gap.csv -> Q3 violation figures, run from repo root.
+  - feasibility slides: share of violated elements (+ mean violation) per constraint group, forecaster = lowest rebalanced gap
+  - violation_ccdf_h<H>: exceedance curve of the violation per violating element
+  - violation_share: share of violated elements over H
+  - violation_box_<case> / violation_hist: distribution of the violation per violating element
+  - zero checks (diverged PF, headroom, Pg limits, case14 thermal) are asserted, not plotted
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -26,24 +14,24 @@ from colors import ARM_COLORS, OPT_LABELS, OPT_ORDER
 from plot_rmse import (CASE_LABELS, CASE_ORDER, CCDF_IN, CORR_IN as IN, HIST_IN, HORIZONS, LS, QLIM, SLIDE_RC,
                        best_forecaster_per_metric, h_label, keep_forecasters, log_ticks, optimizer_handles, save)
 
-VM_BUS = ("bus", "buses") if QLIM else ("PQ bus", "PQ buses")  # Q limits on: |V| checked at all buses
-CCDF_ROWS = [  # element group, x label, display scale of the stored violation
+VM_BUS = ("bus", "buses") if QLIM else ("PQ bus", "PQ buses")
+CCDF_ROWS = [  # group, x label, scale
     ("thermal", "loading above rating [%]", 1),
     ("vm", "$|V|$ violation [$10^{-3}$ p.u.]", 1e3),
     ("qg", "$Q_{\\mathrm{g}}$ violation [MVAr]", 1),
 ][:2 if QLIM else 3]
-BOX_Q = {"whislo": 0.99, "q1": 0.75, "med": 0.5, "q3": 0.25, "whishi": 0.01}  # bxp key -> exceedance level
-H_ROWS = [  # constraint, stored unit, display scale, element, violation, display unit
+BOX_Q = {"whislo": 0.99, "q1": 0.75, "med": 0.5, "q3": 0.25, "whishi": 0.01}
+H_ROWS = [
     ("Thermal Overload", "% of rating", 1, "line", "thermal violation", "% of rating"),
     ("Vm Violation", "p.u.", 1e3, VM_BUS[0], "$|V|$ violation", "$10^{-3}$ p.u."),
     ("Qg Violation", "MVAr", 1, "gen. bus", "$Q_{\\mathrm{g}}$ violation", "MVAr"),
 ][:len(CCDF_ROWS)]
-MIN_EL = 100  # violating elements needed for a distribution (corrected_gap.MIN_EL)
-ROW_H = 2.5  # figure height per constraint row [in]
-DODGE = dict(zip(OPT_ORDER, (-0.09, -0.03, 0.03, 0.09)))  # x offset of the zero markers (several arms at one H)
+MIN_EL = 100
+ROW_H = 2.5
+DODGE = dict(zip(OPT_ORDER, (-0.09, -0.03, 0.03, 0.09)))  # x offset of the zero markers
 ZERO = ["Diverged (n)"] * (not QLIM) + ["Insufficient Headroom (n)", "Pred. Pg out of limits (%)"]
 KEY = ["case", "horizon", "optimizer", "forecaster"]
-GROUPS = [  # slide, constraint, share metric, worst metric, worst unit, worst format, cases
+GROUPS = [
     ("feasibility_slide", "Thermal Overload", "lines", "% of rating", "% of rating above 100 %", "{:.1f}",
      ["case118_ieee", "case500_goc"]),
     ("feasibility_vm_slide", "Vm Violation", VM_BUS[1], "p.u.", "p.u.", "{:.4f}", CASE_ORDER),
@@ -52,19 +40,18 @@ GROUPS = [  # slide, constraint, share metric, worst metric, worst unit, worst f
 
 
 def pct(v, floor, fmt):
-    """'0 %' / '< floor %' for tiny nonzero values / formatted"""
+    """'0 %' / '< floor %' / formatted"""
     return "0 %" if v == 0 else f"$<$ {floor:g} %" if v < floor else fmt.format(v) + " %"
 
 
 def table_slide(on, name, group, elements, metric_unit, unit, fmt, cases):
-    """cell: share of elements with a violation (mean violation per violating element); grey: share of samples"""
     piv = lambda m: on[on["metric"] == m].pivot_table(index=["case", "horizon"], columns="optimizer",
                                                        values="mean", dropna=False).reindex(columns=OPT_ORDER)
     elem, mean, samp = piv(f"{group} (% elements)"), piv(f"{group} Mean ({metric_unit})"), piv(f"{group} (%)")
     rows = [(c, h) for c in cases for h in HORIZONS]
     xs = [0.31 + 0.19 * i for i in range(len(OPT_ORDER))]
     top, step, gap = 0.80, 0.64 / len(rows), 0.035
-    y_of = lambda i: top - step * i - gap * (i // len(HORIZONS))  # gap between the case blocks
+    y_of = lambda i: top - step * i - gap * (i // len(HORIZONS))
     with plt.rc_context(SLIDE_RC):
         fig, ax = plt.subplots(figsize=(7.8, 2.4 + 0.45 * len(rows)))
         ax.axis("off")
@@ -90,14 +77,14 @@ def table_slide(on, name, group, elements, metric_unit, unit, fmt, cases):
 
 
 def plot_ccdf(cc, h):
-    """exceedance curves per violating element at horizon h; cc = violation_ccdf rows of the best forecasters"""
+    """exceedance curves per violating element at horizon h"""
     fig, axes = plt.subplots(len(CCDF_ROWS), len(CASE_ORDER), figsize=(9, ROW_H * len(CCDF_ROWS)), sharey=True)
     for r, (g, xlabel, scale) in enumerate(CCDF_ROWS):
         for c, case in enumerate(CASE_ORDER):
             ax, sub = axes[r][c], cc[(cc["case"] == case) & (cc["horizon"] == h) & (cc["group"] == g)]
             if r == 0:
                 ax.set_title(CASE_LABELS[case])
-            if sub.empty:  # no arm with >= MIN_EL violating elements
+            if sub.empty:
                 ax.text(0.5, 0.5, "no or too few violations", ha="center", transform=ax.transAxes, color="0.45")
                 ax.set_xticks([])
                 continue
@@ -119,17 +106,16 @@ def plot_ccdf(cc, h):
 
 
 def box_stats(s):
-    """one arm's exceedance curve (violation_ccdf rows) -> bxp quantiles"""
+    """exceedance curve -> box plot quantiles"""
     s = s.sort_values("exceed")
     q = lambda e: np.interp(np.log10(e), np.log10(s["exceed"]), s["viol"])
     return {k: q(e) for k, e in BOX_Q.items()}
 
 
 def plot_box(on, cc, case):
-    """violation distribution per violating element of one case, cols = H; on / cc = corrected_gap / violation_ccdf
-    rows of the best forecasters"""
+    """violation distribution per violating element of one case, cols = H"""
     at = on[on["case"] == case].set_index(["horizon", "optimizer", "metric"])["mean"]
-    y_of = {o: len(OPT_ORDER) - 1 - i for i, o in enumerate(OPT_ORDER)}  # first arm on top
+    y_of = {o: len(OPT_ORDER) - 1 - i for i, o in enumerate(OPT_ORDER)}
     fig, axes = plt.subplots(len(H_ROWS), len(HORIZONS), figsize=(9, ROW_H * len(H_ROWS)), sharey=True, sharex="row")
     for r, ((g, xlabel, scale), (group, unit, *_)) in enumerate(zip(CCDF_ROWS, H_ROWS)):
         for c, h in enumerate(HORIZONS):
@@ -162,15 +148,12 @@ def plot_box(on, cc, case):
                        flierprops=dict(marker="x", ms=5, mec=col))
         log_ticks(axes[r][-1].xaxis)
     axes[0][0].set(yticks=list(y_of.values()), yticklabels=[OPT_LABELS[o] for o in y_of], ylim=(-0.6, 3.8))
-    fig.tight_layout()  # legend of the box marks: figure caption (MA-tex)
+    fig.tight_layout()
     save(fig, f"violation_box_{CASE_LABELS[case]}")
 
 
 def plot_hist(on, hi, absolute=False):
-    """violation histogram per violating element, cells = case x H, each cell = constraint groups side by side;
-    on / hi = corrected_gap / violation_hist rows of the best forecasters (exact counts on fixed log bins, seeds
-    pooled); arms with < MIN_EL violating elements not drawn (as box / ccdf); x range = nonzero bins per group
-    absolute: y = % of all elements violated per forecast timestep in the bin (area = % el.), log y"""
+    """violation histograms per violating element, cells = case x H (arms with < MIN_EL elements left out)"""
     at = on.set_index(["case", "horizon", "optimizer", "metric"])["mean"]
     metric = {g: group for (g, *_), (group, *_) in zip(CCDF_ROWS, H_ROWS)}
     el = lambda d: [at[(c, h, o, f"{metric[g]} (% elements)")]
@@ -184,7 +167,7 @@ def plot_hist(on, hi, absolute=False):
         for c, h in enumerate(HORIZONS):
             cell = cells[r][c]
             cell.suptitle(f"{CASE_LABELS[case]}   {h_label(h)}", fontsize=10)
-            axes = cell.subplots(1, len(CCDF_ROWS), sharey=not absolute)  # absolute: groups differ by decades
+            axes = cell.subplots(1, len(CCDF_ROWS), sharey=not absolute)
             for ax, (g, xlabel, scale), (group, *_) in zip(axes, CCDF_ROWS, H_ROWS):
                 sub = hi[(hi["case"] == case) & (hi["horizon"] == h) & (hi["group"] == g)]
                 ax.set(xscale="log", xlim=tuple(x * scale for x in xlim[g]), yscale="log" if absolute else "linear")
@@ -204,7 +187,7 @@ def plot_hist(on, hi, absolute=False):
                     if not s.empty:
                         ax.stairs(s["share"], np.append(s["lo"], s["hi"].iloc[-1]) * scale, color=ARM_COLORS[o],
                                   ls=LS[o], lw=1.3)
-                if absolute:  # 4 decades below the peak
+                if absolute:
                     peak = sub["share"].max()
                     ax.set_ylim(peak / 1e4, peak * 1.5)
             if c == 0:
@@ -216,13 +199,13 @@ def plot_hist(on, hi, absolute=False):
 
 
 def plot_share(on):
-    """share of violated elements per forecast timestep (% el.) over H; on = corrected_gap rows of the best forecasters"""
+    """share of violated elements per timestep over H"""
     piv = lambda m: on[on["metric"] == m].pivot_table(index=["case", "horizon"], columns="optimizer", values="mean")
     fig, axes = plt.subplots(len(H_ROWS), len(CASE_ORDER), figsize=(9, ROW_H * len(H_ROWS)), sharex=True, sharey="row")
     x = range(len(HORIZONS))
     for r, (group, _, _, element, viol, _) in enumerate(H_ROWS):
         ev = piv(f"{group} (% elements)")
-        floor = ev[ev > 0].min().min() / 10 ** 0.8  # zero row: hollow markers below the data (log axis)
+        floor = ev[ev > 0].min().min() / 10 ** 0.8  # zero row below the data
         has_zero = False
         for c, case in enumerate(CASE_ORDER):
             ax, e = axes[r][c], ev.loc[case].reindex(index=HORIZONS, columns=OPT_ORDER)

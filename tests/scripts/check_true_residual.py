@@ -1,5 +1,4 @@
-# This script tests, if the power residual computation, done in Thesis_Repo/Exp1/generate_metrics is done correctly.
-# correctly means, that the power residuals are 0, if we compute them based on true data vs true data.
+# sanity check: residuals of true vs true data must be 0
 
 import sys
 from pathlib import Path
@@ -17,7 +16,6 @@ print("Loading Ground Truth Data...")
 true_bus = load_datakit_bus(gt_dir)
 true_branch = load_datakit_branch(gt_dir)
 
-# Duplicate Truth into the format 'compute_algebraic_power_residuals' expects
 bus_aligned = true_bus.copy()
 bus_aligned = bus_aligned.rename(columns={
     "Vm": "Vm_pred",

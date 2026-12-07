@@ -1,19 +1,8 @@
 """
-Main CLI script for comparing two-step OPF approach against ground truth.
+Two-step pipeline vs ground truth: AC/DC-OPF on forecasted loads, scored against OPF on true loads.
 
-Usage (from Thesis_Repo root):
-    python eval/generate_metrics/compare.py \
-        --predicted-opf-base-dir eval/data/data_out/case118_horizon_1_3yr \
-        --ground-truth-dir data/data_out/3yr_2019-2021/case118_ieee/raw \
-        --output-dir eval/results/case118_horizon1_3yr2019-2021 \
-        --dataset case118_ieee \
-        --forecasts-parquet eval/data/data_in/XX.parquet
-        
-    Or with defaults:
-    python eval/generate_metrics/compare.py  # Uses default paths
-    
-    Compare specific methods only:
-    python eval/generate_metrics/compare.py --methods xgb sarima
+Usage (repo root):
+    python eval/generate_metrics/compare.py --dataset case118_ieee [--methods xgb sarima]
 """
 
 import argparse
@@ -46,14 +35,12 @@ from metrics import (
 )
 
 
-# Canonical physical units per constraint type (used for both AC and DC rows).
+# units per constraint type
 _CT_UNITS = {"vm": "p.u.", "pg": "MW", "qg": "MVAr", "thermal": "MVA", "angle": "deg"}
 
 
 def _pool_by_feature(df, col, squared):
-    """Collapse a per-bus-type error column into one value per feature, 
-      squared=True  (RMSE): sqrt(sum(n * col^2) / sum(n))   -- pool MSE then sqrt
-      squared=False (MAE):       sum(n * col)   / sum(n)"""
+    """Pool a per-bus-type error column into one value per feature (weighted by bus count)."""
     out = {}
     for feat, grp in df.groupby("feature"):
         w, v = grp["n"].to_numpy(), grp[col].to_numpy()
@@ -61,12 +48,9 @@ def _pool_by_feature(df, col, squared):
         out[feat] = float(np.sqrt(pooled)) if squared else float(pooled)
     return out
 
-# Slim debug summary = a PURE PROJECTION of the exhaustive metrics file. Each entry
-# is a verbatim "Metric" name from metrics_rows; the summary never recomputes.
-# To add a column here it must first exist in the exhaustive file.
+# short summary, only picks rows from the full metrics file
 SUMMARY_METRICS = [
-    # Accuracy block in the ML arms' canonical order (Pd/Qd un-prefixed: shared
-    # forecaster metrics; everything else is AC-computed -> "AC " prefix).
+    # Pd/Qd shared with the ML arms, rest is AC
     "AC Mean Optimality Gap",
     "AC Residual P (MAE)", "AC Residual Q (MAE)",
     "MAE Pd", "RMSE Pd",
@@ -80,7 +64,7 @@ SUMMARY_METRICS = [
     "AC thermal viol. rate", "AC angle viol. rate",
     "AC fully feasible scenario viol. rate",
     "AC Solver total time (s)", "AC Solver time per scenario (s)",
-    # DC headline
+    # DC
     "DC Mean Optimality Gap",
     "DC vm viol. rate", "DC pg viol. rate",
     "DC thermal viol. rate", "DC angle viol. rate",
@@ -90,13 +74,12 @@ SUMMARY_METRICS = [
 
 
 def _violation_rows(feas: dict, prefix: str) -> list[dict]:
-    """Build the canonical violation quintet rows from a compute_feasibility_metrics
-    output dict. ``prefix`` is "" (AC) or "DC "; feasibility keys use ""/"dc_"."""
+    """Violation rows from compute_feasibility_metrics, prefix "" (AC) or "DC "."""
     fp = "dc_" if prefix == "DC " else ""
     rows = []
     for ct, unit in _CT_UNITS.items():
         if f"{fp}{ct}_viol_max" not in feas:
-            continue  # e.g. qg is absent in DC mode
+            continue  # no qg in DC
         rows.extend([
             {"Metric": f"{prefix}{ct} viol. count", "Value": feas[f"{fp}{ct}_viol_count"], "Unit": "count"},
             {"Metric": f"{prefix}{ct} viol. mean", "Value": feas[f"{fp}{ct}_viol_mean"], "Unit": unit},
@@ -112,11 +95,7 @@ def _violation_rows(feas: dict, prefix: str) -> list[dict]:
 
 
 def _build_predicted_scenario_map(forecasts_df: pd.DataFrame) -> tuple[dict[int, int], dict[int, int]]:
-    """
-    Map predicted OPF flattened scenario indices to both:
-    1. Ground-truth scenario indices (target_load_scenario_idx)
-    2. Horizon steps (if present)
-    """
+    """Map flat predicted scenario indices to ground-truth scenario index and horizon step."""
     if "horizon_step" in forecasts_df.columns:
         keys = (
             forecasts_df[["load_scenario_idx", "horizon_step"]]
@@ -160,12 +139,7 @@ def compare_single_method(
     true_branch: pd.DataFrame,
     pred_horizon_map: dict[int, int] = None,
 ) -> dict:
-    """
-    Run complete comparison for a single forecast method.
-    
-    Returns:
-        Dict with summary metrics for aggregation.
-    """
+    """Full comparison for one forecast method, returns the summary dict."""
     print(f"\n{'='*60}")
     print(f"Processing method: {method}")
     print(f"{'='*60}")
@@ -173,24 +147,22 @@ def compare_single_method(
     method_output_dir = output_dir / method
     method_output_dir.mkdir(parents=True, exist_ok=True)
     
-    # 1. Load OPF results
+    # load OPF results
     print("Loading OPF results...")
     pred_bus = load_datakit_bus(predicted_opf_dir)
     pred_gen = load_datakit_gen(predicted_opf_dir)
     pred_branch = load_datakit_branch(predicted_opf_dir)
     
-    # Preserve original flattened indices for graph contiguity
     pred_bus["pred_flat_idx"] = pred_bus["load_scenario_idx"].copy()
     pred_gen["pred_flat_idx"] = pred_gen["load_scenario_idx"].copy()
     pred_branch["pred_flat_idx"] = pred_branch["load_scenario_idx"].copy()
 
-    # Attach horizon steps if map provided
     if pred_horizon_map:
         pred_bus["horizon_step"] = pred_bus["pred_flat_idx"].map(pred_horizon_map)
         pred_gen["horizon_step"] = pred_gen["pred_flat_idx"].map(pred_horizon_map)
         pred_branch["horizon_step"] = pred_branch["pred_flat_idx"].map(pred_horizon_map)
 
-    # Remap predicted OPF scenario indices (0-based) to match ground-truth indices
+    # remap to ground-truth scenario indices
     pred_bus["load_scenario_idx"] = pred_bus["load_scenario_idx"].map(pred_scenario_map)
     pred_gen["load_scenario_idx"] = pred_gen["load_scenario_idx"].map(pred_scenario_map)
     pred_branch["load_scenario_idx"] = pred_branch["load_scenario_idx"].map(pred_scenario_map)
@@ -205,14 +177,13 @@ def compare_single_method(
     pred_gen["load_scenario_idx"] = pred_gen["load_scenario_idx"].astype(int)
     pred_branch["load_scenario_idx"] = pred_branch["load_scenario_idx"].astype(int)
 
-    # 2. Align OPF results
+    # align
     print("Aligning OPF results...")
     bus_aligned, gen_aligned = align_opf_results(pred_bus, true_bus, pred_gen, true_gen)
     
-    # Check if DC columns are present before deleting
     dc_available = has_dc_columns(pred_bus, pred_gen)
 
-    # Free bus/gen prediction memory early
+    # free memory
     del pred_bus, pred_gen
     import gc
     gc.collect()
@@ -222,19 +193,15 @@ def compare_single_method(
     print(f"  Aligned {len(gen_aligned)} generator observations")
     print(f"  Aligned {len(branch_aligned)} branch observations")
     
-    # Free branch prediction memory
     del pred_branch
     gc.collect()
     
-    # 3. Compute RMSE by bus type
+    # RMSE per bus type
     print("Computing RMSE by bus type...")
     rmse_df = compute_rmse_by_bus_type(bus_aligned, ["Vm", "Va", "Pg", "Qg"])
-    # Collapse per-bus-type -> per-feature, weighted by bus count 
     rmse_summary = _pool_by_feature(rmse_df, "rmse", squared=True)
     mae_summary = _pool_by_feature(rmse_df, "mae", squared=False)
-    # Pd/Qd load forecast error (forecast vs true load, pooled over all buses --
-    # non-load buses are Pd=Qd=0 on both sides, so they count in the denominator
-    # with zero error, matching how the surrogate/E2E arms compute this metric).
+    # Pd/Qd forecast error over all buses (non-load buses count with 0 error, as in the ML arms)
     pd_err = bus_aligned["Pd_pred"] - bus_aligned["Pd_true"]
     mae_pd = float(pd_err.abs().mean())
     rmse_pd = float(np.sqrt((pd_err ** 2).mean()))
@@ -242,32 +209,25 @@ def compare_single_method(
     mae_qd = float(qd_err.abs().mean())
     rmse_qd = float(np.sqrt((qd_err ** 2).mean()))
 
-    
-    # 4. Compute generator RMSE
     print("Computing generator-level RMSE...")
     gen_rmse = compute_generator_rmse(gen_aligned)
     mae_pg_gen = float(np.abs(gen_aligned["p_mw_pred"] - gen_aligned["p_mw_true"]).mean())
     
-    # 5. Compute cost metrics
     print("Computing cost/optimality gap...")
     cost_metrics = compute_cost_metrics(gen_aligned)
     
-    # 5.5 Compute AC Power Residuals
+    # AC power residuals
     print("Computing exact AC algebraic power residuals...")
     residuals = compute_algebraic_power_residuals(bus_aligned, true_branch)
     
-    # 5.6 Compute AC branch flow RMSE
     print("Computing AC branch flow RMSE...")
     ac_branch_metrics = compute_ac_branch_rmse(branch_aligned)
 
-    # 5.7 Feasibility / constraint-violation statistics (canonical quintet per type)
+    # constraint violations
     print("Computing AC constraint violations...")
     ac_feas = compute_feasibility_metrics(bus_aligned, gen_aligned, branch_aligned, mode="ac")
 
-    # 6. full metrics rows (AC); the comparison summary is only a projection of these
-    #    - per-optimizer metrics carry an "AC "/"DC " prefix (stripped in aggregate_results)
-    #    - load metrics (Pd, Qd) are shared across arms -> no prefix
-    #    - order as in the ML arms' canonical_scalar_rows
+    # full metrics (AC), same order as the ML arms, Pd/Qd without prefix
     nan = float("nan")
     metrics_rows = [
         {"Metric": "Mean Ground Truth Cost", "Value": cost_metrics["mean_true_cost"], "Unit": "EUR"},
@@ -288,60 +248,48 @@ def compare_single_method(
         {"Metric": "AC Qg RMSE", "Value": rmse_summary.get("Qg", nan), "Unit": "MVAr"},
         {"Metric": "AC Generator Pg MAE", "Value": mae_pg_gen, "Unit": "MW"},
         {"Metric": "AC Generator Pg RMSE", "Value": gen_rmse, "Unit": "MW"},
-        # AC-arm extras with no ML counterpart, kept after the canonical block.
         {"Metric": "AC Median Optimality Gap", "Value": cost_metrics["median_optimality_gap_pct"], "Unit": "%"},
         {"Metric": "AC Max Optimality Gap", "Value": cost_metrics["max_optimality_gap_pct"], "Unit": "%"},
-        # branch flow RMSE: full file only, not in the summary (covered by thermal violations)
+        # branch flow RMSE only in the full file
         {"Metric": "AC Branch pf RMSE", "Value": ac_branch_metrics["rmse_pf"], "Unit": "MW"},
         {"Metric": "AC Branch pt RMSE", "Value": ac_branch_metrics["rmse_pt"], "Unit": "MW"},
     ]
     metrics_rows.extend(_violation_rows(ac_feas, "AC "))
 
-    # Return summary for aggregation (main() also reads horizon_gaps for the
-    # forecast table). Summary column values are pulled from metrics_rows below.
     res = {"method": method}
     if "horizon_gaps" in cost_metrics:
         res["horizon_gaps"] = cost_metrics["horizon_gaps"]
         res["mean_optimality_gap_pct"] = cost_metrics["mean_optimality_gap_pct"]
 
-    # -----------------------------------------------------------------------
-    # 7. DC-OPF analysis (if DC columns are present in predicted data)
-    # -----------------------------------------------------------------------
+    # DC-OPF (if DC columns exist)
     if dc_available:
         print("\n  --- DC-OPF Analysis (DC predictions vs AC ground truth) ---")
 
-        # 8a. DC Bus RMSE (Va_dc, Pg_dc, Vm_dc=1.0 vs AC truth)
+        # Vm = 1.0 for DC
         print("  Computing DC RMSE by bus type...")
         dc_rmse_df = compute_dc_rmse_by_bus_type(bus_aligned)
-        # Append DC rows to the same RMSE table as AC
         rmse_df = pd.concat([rmse_df, dc_rmse_df], ignore_index=True)
         dc_rmse_summary = _pool_by_feature(dc_rmse_df, "rmse", squared=True)
         dc_mae_summary = _pool_by_feature(dc_rmse_df, "mae", squared=False)
 
-        # 8b. DC Generator RMSE
         print("  Computing DC generator-level RMSE...")
         dc_gen_rmse = compute_dc_generator_rmse(gen_aligned)
         dc_mae_pg_gen = float(np.abs(gen_aligned["p_mw_dc"] - gen_aligned["p_mw_true"]).mean())
 
-        # 8c. DC Cost / Optimality Gap
         print("  Computing DC cost/optimality gap...")
         dc_cost_metrics = compute_dc_cost_metrics(gen_aligned)
 
-        # 8d. DC Branch Flow RMSE
         print("  Computing DC branch flow RMSE...")
         dc_branch_metrics = compute_dc_branch_rmse(branch_aligned)
 
-        # 8e. DC Algebraic Residuals (using AC equations)
+        # DC residuals with the AC equations
         print("  Computing DC exact algebraic residuals (AC equations)...")
         dc_residuals = compute_dc_algebraic_power_residuals(bus_aligned, true_branch)
 
-        # 8f. DC Constraint Violations (canonical quintet per type)
         print("  Computing DC constraint violations...")
         dc_feas = compute_feasibility_metrics(bus_aligned, gen_aligned, branch_aligned, mode="dc")
 
-        # Append DC metric rows in the same  order as the AC/ML arms
-        # (DC has no reactive quantities, so no Qd/Qg rows; Vm is a deviation-
-        # from-flat-1.0 metric, kept under its own name).
+        # DC rows, no reactive quantities
         metrics_rows.extend([
             {"Metric": "DC Mean Optimality Gap", "Value": dc_cost_metrics["dc_mean_optimality_gap_pct"], "Unit": "%"},
             {"Metric": "DC Residual P (MAE)", "Value": dc_residuals["dc_mae_residual_p_mw"], "Unit": "MW"},
@@ -375,12 +323,12 @@ def compare_single_method(
     else:
         print("\n  DC columns not found in predicted data - skipping DC analysis.")
 
-    # 8. Save RMSE table (AC + DC combined)
+    # save RMSE table
     rmse_path = method_output_dir / OUTPUT_TEMPLATES["rmse"].format(dataset=dataset)
     rmse_df.to_csv(rmse_path, index=False)
     print(f"  Saved RMSE table: {rmse_path}")
 
-    # 8.5 solver time per scenario from datakit's runtime_data.parquet (columns ac, dc; seconds)
+    # solver time per scenario (datakit runtime_data, s)
     runtime_path = predicted_opf_dir / "runtime_data.parquet"
     if runtime_path.exists():
         _rt = pd.read_parquet(runtime_path)
@@ -397,13 +345,12 @@ def compare_single_method(
             {"Metric": "Solver n_scenarios", "Value": int(len(_rt)), "Unit": "count"},
         )
 
-    # 9. save metrics (AC + DC)
     metrics_df = pd.DataFrame(metrics_rows)
     metrics_path = method_output_dir / OUTPUT_TEMPLATES["metrics"].format(dataset=dataset)
     metrics_df.to_csv(metrics_path, index=False)
     print(f"  Saved metrics: {metrics_path}")
 
-    # 10. summary row = subset of the metrics rows
+    # summary row
     name2val = {r["Metric"]: r["Value"] for r in metrics_rows}
     for m in SUMMARY_METRICS:
         res[m] = name2val.get(m, float("nan"))
@@ -412,10 +359,9 @@ def compare_single_method(
 
 
 def generate_comparison_summary(summaries: list, output_dir: Path, dataset: str):
-    """Short summary per method: SUMMARY_METRICS copied from <net>_metrics.csv (no recomputation)."""
+    """Short summary per method, copied from <net>_metrics.csv."""
     summary_df = pd.DataFrame(summaries)
 
-    # Keep only method + the projected summary metrics that any method produced.
     cols = ["method"] + [m for m in SUMMARY_METRICS if m in summary_df.columns]
     summary_df = summary_df.reindex(columns=cols)
 
@@ -468,11 +414,10 @@ def main():
     
     args = parser.parse_args()
     
-    # Validate inputs
     if not args.ground_truth_dir.exists():
         raise FileNotFoundError(f"Ground truth directory not found: {args.ground_truth_dir}")
     
-    # Load forecasts once (shared across all methods)
+    # forecasts, shared by all methods
     print("Loading forecasts...")
     forecasts_df = load_forecasts(args.forecasts_parquet)
     print(f"Loaded {len(forecasts_df)} forecast observations for {forecasts_df['load_scenario_idx'].nunique()} scenarios")
@@ -484,11 +429,10 @@ def main():
     if not available_methods:
         raise ValueError("None of the requested forecast methods are present in forecasts parquet")
 
-    # Update scenario and horizon mapping
     pred_scenario_map, pred_horizon_map = _build_predicted_scenario_map(forecasts_df)
     target_scenarios = list(pred_scenario_map.values())
 
-    # 0. Load ground truth branch data (static topology), bus and generator data once, filtered to target scenarios
+    # ground truth (only target scenarios)
     print("Loading ground truth datasets once...")
     true_branch = load_datakit_branch(args.ground_truth_dir)
     true_branch = true_branch[true_branch["load_scenario_idx"].isin(target_scenarios)].copy()
@@ -503,22 +447,19 @@ def main():
             unlimited_idxs = static_branch.loc[unlimited_mask, "idx"].tolist()
             print(f"  Line indices without capacity limits: {unlimited_idxs}")
 
-    
     true_bus = load_datakit_bus(args.ground_truth_dir)
     true_bus = true_bus[true_bus["load_scenario_idx"].isin(target_scenarios)].copy()
     
     true_gen = load_datakit_gen(args.ground_truth_dir)
     true_gen = true_gen[true_gen["load_scenario_idx"].isin(target_scenarios)].copy()
 
-    # Prepare combined forecast metrics table (all selected methods)
-    # We will finalize and save it AFTER metrics are collected for the OPF gap.
+    # forecast table, saved after the OPF gaps are added
     forecast_table = compute_forecast_metrics_table(
         forecasts_df=forecasts_df,
         methods=available_methods,
         seasonality=args.forecast_seasonality,
     )
     
-    # Process each method
     summaries = []
     horizon_gap_column = "Opt. Gap (%)"
 
@@ -545,15 +486,13 @@ def main():
             )
             summaries.append(summary)
 
-            # If optimality gap is present, update the forecast_table
+            # add opt. gap to forecast table
             if "horizon_gaps" in summary:
-                # Add overall global gap
                 forecast_table.loc[
                     (forecast_table["Model"] == method) & (forecast_table["Horizon"] == "GLOBAL"), 
                     horizon_gap_column
                 ] = summary["mean_optimality_gap_pct"]
 
-                # Add per-horizon gaps
                 min_h = min(pred_horizon_map.values()) if pred_horizon_map else 0
                 for h_step, gap_val in summary["horizon_gaps"].items():
                     h_label = f"t+{h_step + 1}" if min_h == 0 else f"t+{h_step}"
@@ -562,7 +501,7 @@ def main():
                         horizon_gap_column
                     ] = gap_val
 
-            # DC optimality gap - append to the same forecast table
+            # DC gap
             dc_gap_column = "DC Opt. Gap (%)"
             if "dc_horizon_gaps" in summary:
                 forecast_table.loc[
@@ -578,7 +517,6 @@ def main():
                         dc_gap_column
                     ] = gap_val
             elif "dc_mean_optimality_gap_pct" in summary:
-                # Single-step horizon: only global DC gap
                 forecast_table.loc[
                     (forecast_table["Model"] == method) & (forecast_table["Horizon"] == "GLOBAL"),
                     dc_gap_column
@@ -588,13 +526,11 @@ def main():
             print(f"\nERROR processing {method}: {e}")
             raise
     
-    # Save the updated forecast table
     forecast_table_path = args.output_dir / OUTPUT_TEMPLATES["forecast"].format(dataset=args.dataset)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     forecast_table.to_csv(forecast_table_path, index=False)
     print(f"Saved forecast metrics table with optimality gaps: {forecast_table_path}")
 
-    # Generate comparison summary
     if summaries:
         generate_comparison_summary(summaries, args.output_dir, args.dataset)
     else:

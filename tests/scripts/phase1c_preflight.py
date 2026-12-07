@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Runtime preflight checks placed in `tests/scripts` and callable from sbatch.
-
-Checks performed:
-- Verify a GCC module is available (via `module list` or `gcc` on PATH).
-- If CASE == 'case14', ensure `SLURM_CPUS_PER_TASK` is set and < 12.
-
-This is intentionally lightweight and uses only the standard library.
-"""
+"""Preflight for the sbatch jobs: GCC module available, case14 needs < 12 CPUs."""
 
 from __future__ import annotations
 
@@ -27,20 +20,14 @@ def module_list_output() -> str:
 
 
 def check_gcc_loaded() -> bool:
-    """Return True if a GCC module appears in `module list` output or `gcc` is on PATH."""
     out = module_list_output().lower()
     if "gcc" in out:
         return True
 
-    # Fallback: check if `gcc` is available on PATH
     return shutil.which("gcc") is not None
 
 
 def check_case_cpus(case: Optional[str]) -> bool:
-    """Enforce CPUS rule when CASE is 'case14'. Returns True if check passes.
-
-    If `SLURM_CPUS_PER_TASK` is not set, the check is skipped (cannot evaluate).
-    """
     cpus_str = os.environ.get("SLURM_CPUS_PER_TASK")
     if cpus_str is None:
         print("SLURM_CPUS_PER_TASK not set; skipping cpus check", file=sys.stderr)
@@ -62,10 +49,7 @@ def check_case_cpus(case: Optional[str]) -> bool:
 
 
 def check_julia_offline_env() -> bool:
-    """
-    If `PYTHON_JULIAPKG_OFFLINE` is set to 'yes', ensure a Julia
-    environment manifest exists at $HOME/thesis_env/julia_env/Manifest.toml.
-    """
+    """Offline Julia: Manifest.toml must exist."""
     if os.environ.get("PYTHON_JULIAPKG_OFFLINE", "").lower() != "yes":
         return True
 

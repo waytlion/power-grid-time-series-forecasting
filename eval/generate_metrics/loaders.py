@@ -1,6 +1,4 @@
-"""
-Data loading and alignment utilities for two-step OPF comparison.
-"""
+"""Loading and aligning datakit outputs for compare.py."""
 
 import pandas as pd
 from pathlib import Path
@@ -14,16 +12,9 @@ from config import (
 
 
 def load_forecasts(forecasts_parquet: Path = FORECASTS_PARQUET) -> pd.DataFrame:
-    """
-    Load all forecast methods from unified parquet file.
-    Uses parquet column names directly: load_scenario_idx, bus_id, true, xgb, snaive, tgt, sarima.
-    
-    Returns:
-        DataFrame with forecast columns (parquet names unchanged).
-    """
+    """All forecasts from the unified parquet (columns true, xgb, snaive, tgt, sarima)."""
     df = pd.read_parquet(forecasts_parquet)
     
-    # Validate core columns needed by comparison pipeline
     required_cols = {"load_scenario_idx", "bus_id", "true"}
     missing_cols = required_cols - set(df.columns)
     if missing_cols:
@@ -33,11 +24,9 @@ def load_forecasts(forecasts_parquet: Path = FORECASTS_PARQUET) -> pd.DataFrame:
 
 
 def load_datakit_bus(parquet_dir: Path) -> pd.DataFrame:
-    """Load bus data from datakit parquet output."""
     path = parquet_dir / PARQUET_FILES["bus"]
     df = pd.read_parquet(path)
     
-    # Validate expected columns exist
     missing_cols = set(BUS_COLUMNS) - set(df.columns)
     if missing_cols:
         raise ValueError(f"Missing columns in bus_data.parquet: {missing_cols}")
@@ -51,15 +40,13 @@ def load_datakit_bus(parquet_dir: Path) -> pd.DataFrame:
 
 
 def load_datakit_gen(parquet_dir: Path) -> pd.DataFrame:
-    """Load generator data from datakit parquet output."""
     path = parquet_dir / PARQUET_FILES["gen"]
     df = pd.read_parquet(path)
     
-    # Validate expected columns exist
     missing_cols = set(GEN_COLUMNS) - set(df.columns)
     if missing_cols:
         raise ValueError(f"Missing columns in gen_data.parquet: {missing_cols}")
-    # out-of-service gens (p = 0) still carry cp0 (case500_goc: -182 EUR); graphkit drops them too
+    # out-of-service gens still carry cp0 (case500_goc), graphkit drops them too
     df = df[df["in_service"] == 1]
 
     keep = [
@@ -72,7 +59,6 @@ def load_datakit_gen(parquet_dir: Path) -> pd.DataFrame:
 
 
 def load_datakit_branch(parquet_dir: Path) -> pd.DataFrame:
-    """Load branch topology data from datakit parquet output."""
     path = parquet_dir / PARQUET_FILES["branch"]
     df = pd.read_parquet(path)
     keep = [
@@ -85,7 +71,7 @@ def load_datakit_branch(parquet_dir: Path) -> pd.DataFrame:
 
 
 def has_dc_columns(bus_df: pd.DataFrame, gen_df: pd.DataFrame) -> bool:
-    """Check whether datakit output contains DC-OPF result columns."""
+    """True if DC-OPF columns are present."""
     bus_has_dc = all(col in bus_df.columns for col in DC_BUS_COLUMNS)
     gen_has_dc = all(col in gen_df.columns for col in DC_GEN_COLUMNS)
     return bus_has_dc and gen_has_dc
@@ -97,13 +83,7 @@ def align_opf_results(
     pred_gen: pd.DataFrame,
     true_gen: pd.DataFrame,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """
-    Align predicted and ground-truth OPF results.
-    
-    Returns:
-        (bus_merged, gen_merged): Aligned dataframes with _pred and _true suffixes.
-    """
-    # Align bus data on (load_scenario_idx, bus)
+    """Merge predicted and true bus/gen data (_pred, _true suffixes)."""
     bus_merged = pred_bus.merge(
         true_bus,
         on=["load_scenario_idx", "bus"],
@@ -111,7 +91,6 @@ def align_opf_results(
         suffixes=("_pred", "_true"),
     )
     
-    # Align generator data on (load_scenario_idx, idx)
     gen_merged = pred_gen.merge(
         true_gen,
         on=["load_scenario_idx", "idx"],
@@ -119,7 +98,7 @@ def align_opf_results(
         suffixes=("_pred", "_true"),
     )
     
-    # Validate that all predicted scenarios exist in ground truth
+    # all predicted scenarios must exist in the ground truth
     pred_scenarios = set(pred_bus["load_scenario_idx"].unique())
     true_scenarios = set(true_bus["load_scenario_idx"].unique())
     
@@ -136,13 +115,7 @@ def align_branch_results(
     pred_branch: pd.DataFrame,
     true_branch: pd.DataFrame,
 ) -> pd.DataFrame:
-    """
-    Align predicted and ground-truth branch data.
-
-    Returns:
-        branch_merged with _pred and _true suffixes.
-        DC columns (pf_dc, pt_dc) from pred are kept without suffix.
-    """
+    """Merge predicted and true branch data, DC columns keep their names."""
     branch_merged = pred_branch.merge(
         true_branch,
         on=["load_scenario_idx", "idx"],

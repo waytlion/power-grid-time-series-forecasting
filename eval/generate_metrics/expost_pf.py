@@ -80,7 +80,7 @@ def lf_params(q_limits):
 OLF_DEFAULTS = lf.get_provider_parameters()["default"]  # logged; useActiveLimits=true kept
 
 
-# ---------------------------------------------------------------- data
+# data
 
 def _read(path, cols, flt=None):
     """(hive-partitioned) parquet -> DataFrame"""
@@ -182,7 +182,7 @@ def load_ml(arm, case, H, run):
     return dict(target=target, k=k, pg=pg, vm=vm, pd_true=pd_true)
 
 
-# ---------------------------------------------------------------- AC-PF (worker side)
+# AC-PF (worker side)
 
 _NET = _PP = _MAP = _REF = _LF = _VCTL = None
 
@@ -277,7 +277,7 @@ def _solve(task):
     )
 
 
-# ---------------------------------------------------------------- driver
+# driver
 
 def evaluate(pool, case, pred, limit=None):
     """align with truth, solve PF with distributed slack, cost P_hat / P_tilde / P* -> one row per sample

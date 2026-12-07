@@ -1,15 +1,7 @@
 """
-Batch runner for executing DataKit sequentially for multiple forecast models.
-Since Julia may crash if threaded incorrectly, this ensures DataKit OPF jobs 
-are executed strictly sequentially per-model within the same SLURM job.
+Runs datakit OPF for several forecast models one after another (Julia does not like parallel runs).
 
-Usage:
-    python scripts/run_datakit_batch.py \
-        --base-yaml eval/configs/case118_generate_opf_for_forecast.yaml \
-        --scenarios 23622 \
-        --data-in-dir eval/data/precomputed_profiles/case118_ieee_horizon6_3yr \
-        --out-dir data/data_out/3yr_2019-2021/baseline_preds/case118_horizon_6_3yr \
-        --models xgb sarima snaive tgt
+Usage: python scripts/phase1c_run_datakit_batch.py --base-yaml <yaml> --data-in-dir <dir> --out-dir <dir> --models xgb sarima snaive
 """
 
 import argparse
@@ -21,10 +13,7 @@ from pathlib import Path
 
 
 def build_parser():
-    """Build and return the argparse.ArgumentParser for the datakit batch runner.
-
-    Exported so tests can import and inspect the CLI without executing the script.
-    """
+    """CLI parser (separate so tests can import it)."""
     parser = argparse.ArgumentParser(description="Run DataKit over multiple models sequentially.")
     parser.add_argument("--base-yaml", type=Path, required=True, help="Base datakit YAML config file")
     parser.add_argument("--data-in-dir", type=Path, required=True, help="Directory containing <model>.csv files")
@@ -40,16 +29,13 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    # Load base yaml
     with open(args.base_yaml, 'r') as f:
         config = yaml.safe_load(f)
-
 
     config['network']['name'] = args.network_name
     config['settings']['num_processes'] = int(args.num_processes)
 
     temp_yaml_path = args.base_yaml.parent / f"temp_batch_{args.network_name}_{os.getpid()}_{args.base_yaml.name}"
-
 
     try:
         for model in args.models:
@@ -66,14 +52,13 @@ def main(argv=None):
             print(f"Output to: {model_out_dir}")
             print(f"{'='*60}\n")
 
-            # Update config for this model
             config['load']['scenario_file'] = str(model_csv)
             config['settings']['data_dir'] = str(model_out_dir)
 
             print(f"Using network case: {config['network']['name']}")
             print(f"Using num_processes: {config['settings'].get('num_processes', 'unset')}")
 
-            # Auto-detect scenarios if not provided
+            # scenarios from the CSV if not given
             if args.scenarios is not None:
                 config['load']['scenarios'] = args.scenarios
             else:
@@ -84,23 +69,20 @@ def main(argv=None):
                 config['load']['scenarios'] = scenarios
                 print(f"-> Detected {scenarios} scenarios.")
 
-            # Write temporary YAML
             with open(temp_yaml_path, 'w') as f:
                 yaml.dump(config, f, default_flow_style=False)
 
-            # Execute datakit CLI
             cmd = [sys.executable, "-m", "gridfm_datakit.cli", "generate", str(temp_yaml_path)]
 
-            # Using Popen to stream output rather than capture it
+            # Popen to stream the output
             result = subprocess.run(cmd)
 
             if result.returncode != 0:
                 print(f"Error: DataKit failed for model {model} (return code {result.returncode})", file=sys.stderr)
                 sys.exit(result.returncode)
-            # Per-scenario AC/DC solve_time is recorded by DataKit in runtime_data.parquet.
+            # solve times end up in runtime_data.parquet
 
     finally:
-        # Cleanup temp yaml
         if temp_yaml_path.exists():
             temp_yaml_path.unlink()
             

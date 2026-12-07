@@ -1,16 +1,8 @@
 """
-Converts predicted loads (from baseline metrics) into precomputed load profiles
-suitable for gridfm-datakit AC-OPF evaluation.
+Forecast parquet -> precomputed load profile CSVs for datakit (one per model).
+Qd from the per-bus Q/P ratio of the pglib case.
 
-Usage:
-    python scripts/transform_forecasts.py \
-        --case 118 \
-        --input-parquet forecasting/case118_ieee_horizon1.parquet \
-        --out-dir eval/data/precomputed_profiles/case118_ieee_horizon1
-
-This script derives the reactive power (Q) based on the specific load buses' P/Q
-ratio in the matpower case, and creates a separate CSV for each forecasting model
-found in the parquet file.
+Usage: python scripts/phase1c_transform_forecasts.py --case 118 --input-parquet <parquet> --out-dir <dir>
 """
 
 import argparse
@@ -25,9 +17,8 @@ from matpowercaseframes import CaseFrames
 
 def get_ieee_base(case_n: int):
     """Return (P_base, Q_base) arrays for `pglib_opf_case{case_n}_...m`."""
-    # Handle naming conventions
     case_str = str(case_n).strip()
-    # Strip leading "case" prefix if present (e.g. "case14_ieee" -> "14_ieee", "case14" -> "14")
+    # "case14_ieee" -> "14_ieee"
     if case_str.startswith("case"):
         case_str = case_str[4:]
     if case_str.endswith(("_ieee", "_goc", "_api", "_sad")):
@@ -38,7 +29,7 @@ def get_ieee_base(case_n: int):
     m_path = Path(str(resources.files("gridfm_datakit.grids").joinpath(filename)))
     
     if not m_path.is_file():
-        # Fallback to download (similar to phase1 generation)
+        # download if missing
         import requests
         url = f"https://raw.githubusercontent.com/power-grid-lib/pglib-opf/master/{filename}"
         response = requests.get(url, timeout=30)
@@ -62,7 +53,6 @@ def main():
     
     args = parser.parse_args()
 
-    # Load Parquet
     if not args.input_parquet.exists():
         raise FileNotFoundError(f"Input parquet not found: {args.input_parquet}")
 
@@ -72,13 +62,12 @@ def main():
     if id_col not in df.columns:
         raise ValueError(f"Missing required id column: {id_col}")
 
-    # Ensure horizon dimension is explicit for stable flattening
     if "horizon_step" in df.columns:
         df["_horizon_step"] = pd.to_numeric(df["horizon_step"], errors="raise").astype(int)
     else:
         df["_horizon_step"] = 0
 
-    # Get base P/Q and compute Q/P ratio
+    # Q/P ratio per bus
     P_base, Q_base = get_ieee_base(args.case)
     P_base = np.asarray(P_base, dtype=float)
     Q_base = np.asarray(Q_base, dtype=float)
@@ -87,22 +76,20 @@ def main():
     mask = P_base != 0.0
     ratio[mask] = Q_base[mask] / P_base[mask]
 
-    # DataKit expects load_scenario to be contiguous 0..N-1
-    # Flatten by (original scenario idx, horizon step)
+    # datakit needs load_scenario = 0..N-1, flatten by (scenario, horizon step)
     df[id_col] = pd.to_numeric(df[id_col], errors="raise").astype(int)
     rows_before = len(df)
     df["_load_scenario"] = df.groupby([id_col, "_horizon_step"], sort=True).ngroup()
     if len(df) != rows_before:
         raise RuntimeError("Unexpected row-count change while building flattened scenarios")
 
-    # Ensure `load` is the 0-based bus index used by the Matpower case
+    # 0-based bus index
     bus_raw = pd.to_numeric(df["bus_id"], errors="raise").astype(int)
     if bus_raw.min() == 1 and bus_raw.max() == len(P_base):
         df["_load_idx"] = bus_raw - 1
     else:
         df["_load_idx"] = bus_raw
 
-    # Identify models
     exclude = {id_col, "bus_id", "horizon_step", "_horizon_step", "_load_scenario", "_load_idx"}
     model_cols = [c for c in df.columns if c not in exclude]
 

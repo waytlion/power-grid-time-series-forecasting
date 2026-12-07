@@ -1,23 +1,10 @@
 """dispatch_diag step1 outputs -> Q1 "why" slides, run from repo root.
-  - input: eval/results/_dispatch_diag/<case>/step1_{split.csv,samples.parquet}
-    (copied from <data>/2019-2021/phase_1c/dispatch_diag_final)
-  - arms: each 2-step optimiser (AC, DC, surrogate s0) with its best forecaster by Pg RMSE (same rule as rmse_slide)
-    vs E2E (seed 0); cols = case; a), 0)-2) show AC vs E2E only
-  a) violin_slide: per test sample, RMSE across buses (Pd) / generators (Pg), AC vs E2E; violins = lowest 99 % of
-     samples (long upper tail would flatten the bodies), diamond = overall RMSE over all samples (= rmse_slide, E2E seed 0)
-     - per sample, not per bus: per-bus/-gen RMSE would be dominated by zero-load buses and pinned units (AC exact 0)
-  b) corr_slide: load-bus Pd error correlation matrix (2-step, CORR_CASE at CORR_H); no title (MA-tex caption)
-  0) totals_slide: RMSE over test samples of the summed Pd error (hatched) vs summed Pg error (solid) per arm:
-     2-step AC (best forecaster) | E2E, plus the control route (dotted) = 2-step AC with E2E's load forecast
-     (eval/results/_e2e_pd/phaseB_<case>_h1-6-24.csv): same Pd as E2E, propagated ~ 1:1 like 2-step
-  1) volume_alloc_example: 3 generators (true 10 MW each) -> sum_g |dPg_g| = volume + allocation, schematic
-  2) volume_alloc_slide (absolute errors, the split is exact for |.| only): per test sample, mean MW, x = horizon
-     - sum_g |dPg_g| = volume |sum_g dPg_g| + allocation sum_g |dPg_g| - |sum_g dPg_g| (exact split per sample)
-     - stacked bar per arm: volume (solid) + allocation (hatched)
-  3) total_scatter_slide: per test sample at FOCUS_H, signed sum_i dPd_i (x) vs sum_g dPg_g (y), y = x dashed;
-     cols = case, 2-step AC and E2E overlaid
-     - 2-step AC lies on y ~ x by construction (sumPg = sumPd + losses)
-     - DC / surrogate left out: their offset from y = x is optimiser error, not hedging
+Input: eval/results/_dispatch_diag/<case>/step1_*; 2-step arms with best forecaster by Pg RMSE vs E2E (seed 0).
+  - violin_slide: per-sample RMSE (Pd, Pg), AC vs E2E
+  - corr_slide: Pd error correlation between load buses
+  - totals_slide: RMSE of summed Pd error vs summed Pg error, + 2-step AC on E2E's load forecast
+  - volume_alloc_example / volume_alloc_slide: sum_g |dPg_g| = volume |sum_g dPg_g| + allocation
+  - total_scatter_slide: summed Pd error vs summed Pg error per sample
 """
 from pathlib import Path
 
@@ -29,16 +16,16 @@ from colors import ARM_COLORS, OPT_LABELS
 from plot_rmse import h_label, CASE_LABELS, CASE_ORDER, EXCLUDED_FC, HORIZONS, SLIDE_RC, X_OF, save
 
 IN_DIR = Path("eval/results/_dispatch_diag")
-W = 0.34  # bar width
-FOCUS_H = 1  # scatter: E2E decoupling is strongest at t+1
+W = 0.34
+FOCUS_H = 1  # E2E decoupling strongest at t+1
 CORR_CASE, CORR_H = "case118_ieee", 6
 TWO_STEP = ("ac", "dc", "surrogate")
-INK = "0.35"  # schematic: no arm hue
+INK = "0.35"
 LABELS = {o: OPT_LABELS[o] for o in ("ac", "e2e")}
 
 
 def load():
-    """best arm per 2-step optimiser and horizon (lowest Pg RMSE) + E2E, per available case"""
+    """best 2-step arm per optimizer and horizon (lowest Pg RMSE) + E2E"""
     out = {}
     for case in CASE_ORDER:
         f = IN_DIR / case / "step1_split.csv"
@@ -56,7 +43,7 @@ def arm_of(d, opt, h):
 
 
 def plot_violins(data, q=100, log=False, name="violin_slide"):
-    """q: % of samples in the violin bodies (lowest q %); log: violins on log10 values (heavy upper tail)"""
+    """q: % of samples in the violins, log: log10 values"""
     f = (lambda v: np.log10(np.clip(v, 1e-3, None))) if log else (lambda v: v)
     with plt.rc_context(SLIDE_RC):
         fig, axes = plt.subplots(2, len(data), figsize=(10, 6.2), squeeze=False)
@@ -102,7 +89,7 @@ def plot_violins(data, q=100, log=False, name="violin_slide"):
 def plot_corr(data):
     mats = np.load(IN_DIR / CORR_CASE / "step3_corr_mats.npz")
     fc = arm_of(data[CORR_CASE], "ac", CORR_H)[3:]
-    with plt.rc_context(SLIDE_RC | {"font.size": 15}):  # shown at 0.55 text width -> larger text
+    with plt.rc_context(SLIDE_RC | {"font.size": 15}):  # shown smaller in the text
         fig, a = plt.subplots(figsize=(5.2, 4.4))
         im = a.imshow(mats[f"{fc}_h{CORR_H}"], cmap="RdBu_r", vmin=-1, vmax=1)
         a.set(xticks=[], yticks=[], xlabel="load bus", ylabel="load bus")
@@ -144,14 +131,13 @@ def plot_example():
         save(fig, "volume_alloc_example")
 
 
-CONTROL = "eval/results/_e2e_pd/phaseB_{}_h1-6-24.csv"  # e2e_pd_opf.py table; arm e2e_pd_ac = control route
-HATCH = dict(facecolor="white", hatch="////", lw=0.8)  # summed Pd error
-ROUTE = dict(facecolor="white", edgecolor=ARM_COLORS["ac"], hatch="....", lw=0.8)  # control route, summed Pg error
+CONTROL = "eval/results/_e2e_pd/phaseB_{}_h1-6-24.csv"
+HATCH = dict(facecolor="white", hatch="////", lw=0.8)
+ROUTE = dict(facecolor="white", edgecolor=ARM_COLORS["ac"], hatch="....", lw=0.8)
 
 
 def plot_totals(data):
-    """per horizon: 2-step AC summed Pd | Pg, E2E summed Pd | control route Pg | E2E Pg
-    - control route = 2-step AC with E2E's load forecast (seed 0, phaseB; case500 H=24 without its OPF failures)"""
+    """per horizon: summed Pd / Pg errors of 2-step AC, E2E and the control route"""
     w, offsets = 0.16, (-2.2, -1.2, 0.05, 1.05, 2.05)
     with plt.rc_context(SLIDE_RC):
         fig, axes = plt.subplots(1, len(data), figsize=(10, 3.9), squeeze=False)
@@ -216,7 +202,7 @@ def plot_scatter(data):
             smp = pd.read_parquet(IN_DIR / case / "step1_samples.parquet")
             pts = {o: smp[(smp["H"] == FOCUS_H) & (smp["arm"] == arm_of(d, o, FOCUS_H))] for o in LABELS}
             lim = max(np.percentile(np.abs(s[["dD_mw", "total_mw"]]), 99.5) for s in pts.values())
-            for o, s in reversed(pts.items()):  # AC on top: its y = x line stays visible inside the E2E cloud
+            for o, s in reversed(pts.items()):  # AC on top
                 ax.scatter(s["dD_mw"], s["total_mw"], s=4, alpha=0.25, color=ARM_COLORS[o], lw=0, rasterized=True)
             ax.plot([-lim, lim], [-lim, lim], "--", color="0.4", lw=1)
             ax.set(xlim=(-lim, lim), ylim=(-lim, lim), aspect="equal", title=CASE_LABELS[case])

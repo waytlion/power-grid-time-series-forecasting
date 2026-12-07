@@ -1,28 +1,7 @@
 """
-run_phase1b_1c_test.py
-----------------------
-Main orchestrator for the phase1b -> phase1c regression test.
+Phase1b -> phase1c regression test: benchmark (subset) -> transform -> datakit -> compare.py -> check vs golden.
 
-The script runs all 5 pipeline steps in order and then compares the
-resulting metrics against a committed golden file. It is designed to run
-both locally and inside a SLURM job.
-
-Usage
------
-  # First run: generate golden baseline
-  python tests/phase1b_1c/run_phase1b_1c_test.py --generate-golden
-
-  # Every subsequent run: compare against golden
-  python tests/phase1b_1c/run_phase1b_1c_test.py
-
-Steps
------
-  1. Phase 1b   - run_benchmark_temporal.py (XGB + SARIMA + snaive, no TGT)
-                   with --use-subset --subset-percent 0.10 --seed 42
-  2. Transform  - phase1c_transform_forecasts.py (P -> Q ratio, CSV prep)
-  3. DataKit    - phase1c_run_datakit_batch.py (AC-OPF via Julia/Ipopt)
-  4. Metrics    - compare.py (comparison_summary.csv)
-  5. Assert     - compare_against_golden.py (regression check)
+python tests/phase1b_1c/run_phase1b_1c_test.py [--generate-golden]
 """
 
 import argparse
@@ -35,9 +14,8 @@ from typing import Optional
 
 import pandas as pd
 
-# -- Repo root & path setup ----------------------------------------------------
 _FILE = Path(__file__).resolve()
-_REPO_ROOT = _FILE.parents[2]          # tests/phase1b_1c/run_phase1b_1c_test.py -> repo root
+_REPO_ROOT = _FILE.parents[2]
 sys.path.insert(0, str(_REPO_ROOT / "tests" / "phase1b_1c"))
 
 from config import (  # noqa: E402
@@ -67,12 +45,8 @@ logging.basicConfig(
 LOG = logging.getLogger("phase1b_1c_test")
 
 
-# ------------------------------------------------------------------------------
-# Helpers
-# ------------------------------------------------------------------------------
 
 def _run(cmd: list, cwd: Optional[Path] = None, step_name: str = "") -> None:
-    """Run a subprocess; raise on non-zero exit."""
     cwd = cwd or _REPO_ROOT
     LOG.info("  $ %s", " ".join(str(x) for x in cmd))
     result = subprocess.run(cmd, cwd=cwd)
@@ -81,12 +55,8 @@ def _run(cmd: list, cwd: Optional[Path] = None, step_name: str = "") -> None:
         sys.exit(result.returncode)
 
 
-# ------------------------------------------------------------------------------
-# Pipeline steps
-# ------------------------------------------------------------------------------
 
 def step1_phase1b(python: str) -> None:
-    """Run benchmark temporal (phase 1b) with a small subset for speed."""
     LOG.info("=" * 60)
     LOG.info("STEP 1 - Phase 1b: forecast benchmark (XGB + SARIMA + snaive)")
     LOG.info("=" * 60)
@@ -110,7 +80,6 @@ def step1_phase1b(python: str) -> None:
 
 
 def step2_transform(python: str) -> None:
-    """Convert predicted loads to DataKit-ready CSV profiles."""
     LOG.info("=" * 60)
     LOG.info("STEP 2 - Transform forecasts -> DataKit CSV profiles")
     LOG.info("=" * 60)
@@ -129,7 +98,6 @@ def step2_transform(python: str) -> None:
 
 
 def step3_datakit(python: str, num_processes: int) -> None:
-    """Run AC-OPF via DataKit / Julia / Ipopt for each forecast model."""
     LOG.info("=" * 60)
     LOG.info(
         "STEP 3 - DataKit AC-OPF  (models: %s, processes: %d)",
@@ -139,7 +107,6 @@ def step3_datakit(python: str, num_processes: int) -> None:
     LOG.info("=" * 60)
     OPF_OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Count flattened scenarios from a representative CSV
     first_csv = PROFILES_DIR / f"{MODELS[0]}.csv"
     if not first_csv.exists():
         LOG.error("Expected CSV not found: %s", first_csv)
@@ -164,13 +131,11 @@ def step3_datakit(python: str, num_processes: int) -> None:
 
 
 def step4_metrics(python: str) -> None:
-    """Run compare.py to generate comparison_summary.csv."""
     LOG.info("=" * 60)
     LOG.info("STEP 4 - Compute metrics (compare.py)")
     LOG.info("=" * 60)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # compare.py uses sys.path relative imports from eval/generate_metrics/
     compare_script = _REPO_ROOT / "eval" / "generate_metrics" / "compare.py"
 
     _run(
@@ -184,16 +149,13 @@ def step4_metrics(python: str) -> None:
             "--forecasts-parquet",      str((_REPO_ROOT / FORECASTS_PARQUET).resolve()),
             "--methods",                *MODELS,
         ],
-        # compare.py uses bare relative imports (config, loaders, metrics),
-        # so it must be run from its own directory for Python to find them.
-        # All path *arguments* above are resolved to absolute to avoid cwd confusion.
+        # compare.py imports its siblings directly, so run it from its own folder
         cwd=_REPO_ROOT / "eval" / "generate_metrics",
         step_name="compare_metrics",
     )
 
 
 def step5_assert(python: str, generate_golden: bool) -> None:
-    """Compare results against golden file (or write golden if first run)."""
     LOG.info("=" * 60)
     LOG.info(
         "STEP 5 - Regression check (%s)",
@@ -214,9 +176,6 @@ def step5_assert(python: str, generate_golden: bool) -> None:
     _run(cmd, step_name="assert_golden")
 
 
-# ------------------------------------------------------------------------------
-# Entry point
-# ------------------------------------------------------------------------------
 
 def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -263,7 +222,6 @@ def parse_args(argv=None) -> argparse.Namespace:
 def main(argv=None) -> None:
     args = parse_args(argv)
 
-    # Resolve number of parallel processes
     num_processes = args.num_processes
     if num_processes is None:
         slurm_cpus = os.environ.get("SLURM_CPUS_PER_TASK")

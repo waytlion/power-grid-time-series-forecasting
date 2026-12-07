@@ -1,15 +1,12 @@
-"""
-Configuration for two-step OPF comparison pipeline.
-"""
+"""Paths and settings for compare.py."""
 
 from pathlib import Path
 
 # Paths (relative to Thesis_Repo root)
-_REPO_ROOT = Path(__file__).resolve().parent.parent.parent  # Thesis_Repo/
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 FORECASTS_PARQUET = _REPO_ROOT / "eval" / "data" / "data_in" / "benchmark_results.parquet"
 FORECAST_SEASONALITY = 48
 
-# Forecast methods available in forecasts.parquet
 FORECAST_METHODS = ["xgb", "snaive", "tgt", "sarima"]
 
 BUS_COLUMNS = ["load_scenario_idx", "bus", "Pd", "Qd", "Pg", "Qg", "Vm", "Va", "PQ", "PV", "REF"]

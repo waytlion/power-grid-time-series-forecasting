@@ -206,7 +206,6 @@ def main() -> None:
     n = bus_df["bus"].nunique()
     LOGGER.info("Topology loaded: n=%s nodes, m=%s edges", n, m)
 
-    # --xgb_input_all_opf_var args
     XGB_FULLSTATE_COLS = ["Qd", "Qg", "Vm", "Va"] if args.xgb_input_all_opf_var else []
     config["n_state"] = len(XGB_FULLSTATE_COLS) + int(args.xgb_total_load_lags)
 
@@ -223,7 +222,7 @@ def main() -> None:
             [bus_df.pivot(index="load_scenario_idx", columns="bus", values=c).fillna(0).values.astype(np.float32)
              for c in XGB_FULLSTATE_COLS],
             axis=2,
-        )  # (T, N, len(XGB_FULLSTATE_COLS))
+        )
         LOGGER.info("Full-state channels %s stacked: shape=%s", XGB_FULLSTATE_COLS, state_matrix.shape)
 
     if config["USE_SUBSET"]:
@@ -253,7 +252,7 @@ def main() -> None:
         time_features_global[:, np.newaxis, :],
         (time_features_global.shape[0], loads_matrix.shape[1], time_features_global.shape[1]),
     )
-    # Channel layout: [Pd, <state channels>..., time features...]
+    # channels: Pd, state channels, time features
     time_channels = [] if args.no_time_feats else [time_tensor_expanded]
     channels = [load_tensor] + ([state_matrix] if state_matrix is not None else []) + time_channels
     X = np.concatenate(channels, axis=2)
@@ -266,7 +265,7 @@ def main() -> None:
 
     scaled_tensor, scaler = scale_data_selectively(X, train_idx)
     if args.xgb_total_load_lags:
-        # bus-mean of scaled Pd = (D_t / n - mu) / sigma (train-fitted Pd scaler); last lag channel, every bus
+        # scaled bus-mean Pd (total load), added as last lag channel
         d_ch = np.broadcast_to(scaled_tensor[:, :, :1].mean(axis=1, keepdims=True), (T, n, 1))
         k = config["n_state"]
         scaled_tensor = np.concatenate([scaled_tensor[:, :, :k], d_ch, scaled_tensor[:, :, k:]], axis=2)
@@ -316,7 +315,7 @@ def main() -> None:
     )
     LOGGER.info("XGB training data shape=%s", X_train_xgb.shape)
     if args.xgb_params:
-        # fixed params: tuned ones from file, run-specific ones (device, seed, n_jobs) from this run
+        # tuned params from file, device/seed/n_jobs from this run
         t0_xgb = time.time()
         best_params = {**json.loads(Path(args.xgb_params).read_text()),
                        **xgb_fixed_params(xgb_device, args.seed, args.n_jobs)}
@@ -330,7 +329,7 @@ def main() -> None:
             n_state=config["n_state"],
         )
 
-        # HPO on static train/val split (same split as 1-step model)
+        # HPO on train/val
         t0_xgb = time.time()
         best_params = run_xgb_hyperparam_opt(
             X_train_xgb, Y_train_xgb, 
@@ -338,7 +337,6 @@ def main() -> None:
             xgb_device=xgb_device, seed=args.seed, n_jobs=args.n_jobs
         )
 
-        # Free VRAM / RAM
         del X_val_xgb
         del Y_val_xgb
         gc.collect()
@@ -346,7 +344,7 @@ def main() -> None:
     params_path.write_text(json.dumps(best_params, indent=1))
     LOGGER.info("XGB params %s -> %s", best_params, params_path)
 
-    # Train final model using the tuned parameters
+    # final model
     xgb_model = xgb.XGBRegressor(**best_params)
 
     LOGGER.info("Training XGBoost model with HPO params...")
@@ -443,7 +441,6 @@ def main() -> None:
         device=device,
     )
 
-
     n_evals, n_buses, n_horizon = results["true"].shape
     scenario_indices = loads_pivot.index.values
 
@@ -474,7 +471,6 @@ def main() -> None:
 
     print_metrics(results, denom_mae, denom_mse)
 
-    # timing results
     case_name = resolved_data_path.parent.name
     horizon = config["FORECAST_HORIZON"]
     n_buses = bus_df["bus"].nunique()
@@ -505,8 +501,7 @@ def main() -> None:
         "xgb_amortized_infer": [infer_times["xgb"] / n_infer_samples if n_infer_samples > 0 else 0],
         "tgt_amortized_infer": [infer_times["tgt"] / n_infer_samples if n_infer_samples > 0 else 0],
         "sarima_amortized_infer": [infer_times["sarima"] / n_infer_samples if n_infer_samples > 0 else 0],
-        # Per dispatch decision = per scenario (one timestep = full-grid forecast).
-        # This is the unit combined with the OPF-step solve/forward time downstream.
+        # per dispatch = per timestep (whole grid)
         "xgb_infer_per_scenario": [infer_times["xgb"] / test_timesteps if test_timesteps > 0 else 0],
         "tgt_infer_per_scenario": [infer_times["tgt"] / test_timesteps if test_timesteps > 0 else 0],
         "sarima_infer_per_scenario": [infer_times["sarima"] / test_timesteps if test_timesteps > 0 else 0],

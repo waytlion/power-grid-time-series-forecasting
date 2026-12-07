@@ -1,25 +1,5 @@
 """
-compare_against_golden.py
--------------------------
-Compare a fresh comparison_summary.csv against the committed golden file.
-
-Exit codes:
-  0 - all metrics within tolerance
-  1 - one or more metrics outside tolerance (or missing)
-  2 - usage / IO error
-
-Usage
------
-  # First run: generate the golden file
-  python tests/phase1b_1c/compare_against_golden.py \\
-      --results-dir tests/phase1b_1c/tmp/results \\
-      --golden      tests/phase1b_1c/golden/case14_h6_baseline.csv \\
-      --generate-golden
-
-  # Subsequent runs: compare against golden
-  python tests/phase1b_1c/compare_against_golden.py \\
-      --results-dir tests/phase1b_1c/tmp/results \\
-      --golden      tests/phase1b_1c/golden/case14_h6_baseline.csv
+Compares comparison_summary.csv against the golden file. Exit 0 ok, 1 metric off/missing, 2 IO error.
 """
 
 import argparse
@@ -29,7 +9,6 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 
-# Allow running from any working directory when inside the repo
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO_ROOT / "tests" / "phase1b_1c"))
 from config import (  # noqa: E402
@@ -41,15 +20,11 @@ from config import (  # noqa: E402
 )
 
 
-# ------------------------------------------------------------------------------
-# Helpers
-# ------------------------------------------------------------------------------
 
 def _load_summary(path: Path) -> pd.DataFrame:
     if not path.exists():
         print(f"ERROR  File not found: {path}", file=sys.stderr)
         sys.exit(2)
-    # Auto-detect delimiter so both comma- and tab-separated summaries are supported.
     df = pd.read_csv(path, sep=None, engine="python")
     df.columns = [c.strip() for c in df.columns]
     return df
@@ -61,7 +36,6 @@ def _check_metric(
     new_val: float,
     golden_val: float,
 ) -> tuple[bool, str]:
-    """Return (passed, message)."""
     if metric == "optimality_gap_pct":
         diff = abs(new_val - golden_val)
         ok = diff <= ABS_TOL_GAP_PCT
@@ -72,7 +46,7 @@ def _check_metric(
         )
     else:
         if golden_val == 0.0:
-            # Avoid division by zero; use absolute diff instead
+            # golden is 0 -> absolute diff
             ok = abs(new_val - golden_val) < 1e-9
             msg = (
                 f"  {'PASS' if ok else 'FAIL'}  [{method}] {metric}: "
@@ -90,11 +64,7 @@ def _check_metric(
 
 
 def _normalize_summary_schema(df: pd.DataFrame) -> pd.DataFrame:
-    """Normalize summary columns across schema versions.
-
-    New schema keeps `rmse_pg_gen` and renamed several columns.
-    We map aliases to canonical names used by CHECKED_METRICS.
-    """
+    """Map old column names to the current ones."""
     out = df.copy()
     alias_map = {
         "Mean optimality gap (%)": "mean_optimality_gap_pct",
@@ -105,9 +75,6 @@ def _normalize_summary_schema(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-# ------------------------------------------------------------------------------
-# Main
-# ------------------------------------------------------------------------------
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
@@ -135,7 +102,6 @@ def main(argv=None):
     summary_path = args.results_dir / "comparison_summary.csv"
     new_df = _normalize_summary_schema(_load_summary(summary_path))
 
-    # -- Generate-golden mode -----------------------------------------------
     if args.generate_golden:
         args.golden.parent.mkdir(parents=True, exist_ok=True)
         new_df.to_csv(args.golden, index=False)
@@ -144,7 +110,6 @@ def main(argv=None):
         print(new_df.to_string(index=False))
         sys.exit(0)
 
-    # -- Comparison mode ----------------------------------------------------
     golden_df = _normalize_summary_schema(_load_summary(args.golden))
 
     required_cols = ["method", *CHECKED_METRICS]

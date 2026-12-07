@@ -12,16 +12,8 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 LOGGER = logging.getLogger(__name__)
 
 def _infer_single_bus(b, starts, full_data, win, hor, sarima, sigma, mu):
-    """
-    Worker function to run SARIMA inference for a single bus across all test hours.
-
-    `sarima.bus_params[b]` is a small params array (NOT a SARIMAXResults object).
-    We reconstruct a temporary SARIMAX model from the frozen params + the current
-    history window, so only one bus's Kalman state lives in memory at a time.
-
-    Uses a "hybrid" Sliding Window: we .extend() statsmodels object for 240 steps 
-    (10 days), then periodically reset to a fixed `win` slice. 
-    """
+    """SARIMA inference for one bus over all test hours. Model is rebuilt from the stored params,
+    extended for up to 240 steps, then reset to the last `win` hours."""
     bus_preds = []
 
     if len(starts) == 0:
@@ -34,7 +26,6 @@ def _infer_single_bus(b, starts, full_data, win, hor, sarima, sigma, mu):
         return b, np.array(bus_preds)
 
     def _build_result(history):
-        """Reconstruct a SARIMAXResults from frozen params + new history."""
         model = SARIMAX(
             history,
             order=sarima.order,
@@ -51,7 +42,6 @@ def _infer_single_bus(b, starts, full_data, win, hor, sarima, sigma, mu):
         fc = current_res.forecast(steps=hor)
         bus_preds.append(fc * sigma + mu)
         
-        # number of extend() calls since the last reset
         extend_count = 0
 
         for i in range(1, len(starts)):
@@ -59,12 +49,11 @@ def _infer_single_bus(b, starts, full_data, win, hor, sarima, sigma, mu):
 
             is_contiguous = (t_curr - starts[i-1]) == 1
             if is_contiguous and extend_count < 240:
-                # extend() is fast for short histories, slow for long ones
                 new_data = full_data[starts[i - 1] : t_curr, b, 0]
                 current_res = current_res.extend(new_data)
                 extend_count += 1
             else:
-                # periodic reset: rebuild the model on a bounded history window (constant time + memory)
+                # reset on a fixed window (constant time + memory)
                 hist_scaled = full_data[t_curr - win : t_curr, b, 0]
                 current_res = _build_result(hist_scaled)
                 extend_count = 0
@@ -73,65 +62,48 @@ def _infer_single_bus(b, starts, full_data, win, hor, sarima, sigma, mu):
             bus_preds.append(fc * sigma + mu)
 
     except Exception as e:
-        # SARIMA failure: pad the rest with NaN
+        # failed: NaN for the rest
         while len(bus_preds) < len(starts):
             bus_preds.append(np.full(hor, np.nan))
 
-    return b, np.array(bus_preds)  # Shape: (len(starts), horizon)
+    return b, np.array(bus_preds)  # (len(starts), horizon)
 
 class RollingDataset(Dataset):
     def __init__(self, data, split_indices, input_window, forecast_horizon):
-        """
-        A Torch Dataset for rolling window forecasting.
-
-        Args:
-            data: Scaled Tensor [T, N, F]
-            split_indices: Array of valid start times (e.g. train_idx)
-            input_window: Int (e.g 168)
-            forecast_horizon: Int (e.g 33)
-        """
+        """Rolling windows over data [T, N, F]: x = [t-W, t), y = [t, t+H)."""
         self.data = data
         self.input_window = input_window
         self.forecast_horizon = forecast_horizon
         
-        # Create a boolean mask for the global timeline
         valid_mask = np.zeros(self.data.shape[0], dtype=bool)
         valid_mask[split_indices] = True
-        # Apply boundary constraints
-        valid_mask[:input_window] = False  # Start: Must be >= input_window 
+        valid_mask[:input_window] = False
         if forecast_horizon > 0: 
-            valid_mask[-forecast_horizon:] = False # End: Must have space for 33h horizon
-        self.valid_starts = np.where(valid_mask)[0] # [valid t indices]
+            valid_mask[-forecast_horizon:] = False
+        self.valid_starts = np.where(valid_mask)[0]
 
     def __len__(self):
         return len(self.valid_starts)
 
     def __getitem__(self, idx):
-        t = self.valid_starts[idx] # t = time step where Prediction STARTS (Forecast Hour 0
-        x = self.data[t - self.input_window : t] # Input X: History [t-168 ... t-1] 
-        y = self.data[t : t + self.forecast_horizon] # Target Y: Future [t ... t+33-1] 
+        t = self.valid_starts[idx]
+        x = self.data[t - self.input_window : t]
+        y = self.data[t : t + self.forecast_horizon]
         
         return torch.from_numpy(x), torch.from_numpy(y)
 
 def prepare_xgb_data(full_data_scaled, indices, input_window, forecast_horizon, step_size, n_state=0):
     """
-    Args:
-        preparation of data for XGBoost (Flattening 3D -> 2D).
-        n_state: number of extra historical state channels (Qd,Qg,Vm,Va) after
-                 channel 0 (Pd). 0 = baseline (Pd-only lags).
-    Returns:
-        X: (N_samples, n_features) float32 array.
-           Features: [Pd lags, <state ch lags>..., TimeFeat_1...K, Bus_ID]
-        Y: (N_samples, forecast_horizon) float32 array (Pd target, channel 0).
+    Flatten windows for XGBoost. Features: Pd lags, lags of n_state extra channels, time features, bus id.
+    Y: Pd for the next forecast_horizon steps.
     """
     T, N_buses, F = full_data_scaled.shape
-    n_lag_ch = 1 + n_state          # Pd + extra state channels used as lags
+    n_lag_ch = 1 + n_state
     n_time_feats = F - n_lag_ch
     valid_indices = [t for t in indices if t >= input_window and t <= T - forecast_horizon]
-    sampled_indices = valid_indices[::step_size]  #*  Downsampling for RAM
+    sampled_indices = valid_indices[::step_size]  # downsampling for RAM
 
     n_samples = len(sampled_indices) * N_buses
-    # (Pd + state) lag blocks + time features + 1 bus id
     n_features = input_window * n_lag_ch + n_time_feats + 1
     LOGGER.info("Allocating RAM for %s samples", n_samples)
 
@@ -158,16 +130,11 @@ def prepare_xgb_data(full_data_scaled, indices, input_window, forecast_horizon, 
 
 
 def get_scaling_factors(full_data, train_idx, scaler, m=24):
-    """
-    In-sample seasonal naive error (lag m) on the training set.
-    Denominator of MASE and MSSE.
-    """
-    # training load in MW
+    """In-sample seasonal naive error (lag m) on train, scale for MASE / MSSE."""
     train_load_scaled = full_data[train_idx, :, 0]
     sigma, mu = np.sqrt(scaler.var_[0]), scaler.mean_[0]
     train_mw = train_load_scaled * sigma + mu
     
-    # seasonal naive error: t vs t-m, flattened -> one global scale
     y_true = train_mw[m:].flatten()
     y_naive = train_mw[:-m].flatten()
     
@@ -186,10 +153,10 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
     
     T, N, F = full_data.shape
     win, hor = cfg["INPUT_WINDOW"], cfg["FORECAST_HORIZON"]
-    n_lag_ch = 1 + cfg.get("n_state", 0)   # Pd + extra state channels used as lags
+    n_lag_ch = 1 + cfg.get("n_state", 0)
     n_time_feats = F - n_lag_ch
     
-    # Handle EVAL_HOUR: None = all test times; int = filter by hour
+    # EVAL_HOUR: None = all test times, int = only that hour
     if cfg["EVAL_HOUR"] is None:
         starts = [t for t in test_idx if t >= win and t <= T - hor]
     else:
@@ -201,7 +168,7 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
     
     LOGGER.info("Evaluating %s days", len(starts))
 
-    # Use threads here to avoid pickling fitted SARIMA result wrappers across processes.
+    # threads, fitted SARIMA objects don't pickle well
     n_jobs = int(os.environ.get("SLURM_CPUS_PER_TASK", "1"))
     if n_jobs < 1:
         n_jobs = 1
@@ -209,7 +176,7 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
 
     sarima_all_preds = None
     if sarima is not None:
-        # 1. SARIMA inference (parallel over buses)
+        # SARIMA (parallel over buses)
         LOGGER.info("Parallelizing SARIMA inference across %s buses with %s threads", N, n_jobs)
         t0_sarima = time.time()
         sarima_results = Parallel(n_jobs=n_jobs, backend="threading", prefer="threads", verbose=10)(
@@ -219,15 +186,13 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
         )
         infer_times["sarima"] += time.time() - t0_sarima
 
-        # Reconstruct SARIMA predictions matrix: Shape (len(starts), N, horizon)
         sarima_all_preds = np.zeros((len(starts), N, hor))
         for b, preds in sarima_results:
             sarima_all_preds[:, b, :] = preds
 
-    # 2. XGB / TGT inference loop
+    # XGB / TGT
     LOGGER.info("Running XGBoost and PyTorch inference")
     for idx, t in enumerate(tqdm(starts)):
-        # XGB Input: Pd + state lag blocks (channels 0..n_lag_ch-1), then time feats, then bus id
         xgb_in = []
         for b in range(N):
             lag_block = np.concatenate([full_data[t-win:t, b, c] for c in range(n_lag_ch)])
@@ -238,12 +203,10 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
             ]))
         X_xgb = np.array(xgb_in)
         
-        # TGT Input
         X_tgt = torch.from_numpy(full_data[t-win:t]).unsqueeze(0).float().to(device)
 
-        # Predict
         t0_xgb = time.time()
-        # reshape keeps pred 2-D [N_bus, hor]; XGB collapses to 1-D [N_bus] at hor=1.
+        # keep 2-D, XGB returns 1-D at hor=1
         pred_xgb = xgb.predict(X_xgb).reshape(-1, hor)
         infer_times["xgb"] += time.time() - t0_xgb
         
@@ -253,7 +216,6 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
         infer_times["snaive"] += time.time() - t0_snaive
         
         if sarima is not None:
-            # precomputed SARIMA prediction for this timestep
             pred_sarima = sarima_all_preds[idx]
         
         if tgt is not None:
@@ -264,11 +226,11 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
         else:
             pred_tgt = None
 
-        # inverse scaling, slice target window
+        # unscale
         s = cfg.get("TARGET_DAY_START_IDX", 0)
         e = hor
         if s >= e:
-            s = 0  # Safety check
+            s = 0
         Y_true = full_data[t:t+hor, :, 0].T
         
         results["xgb"].append((pred_xgb[:, s:e] * sigma) + mu)
@@ -279,10 +241,9 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
         if tgt is not None:
             results["tgt"].append((pred_tgt[:, s:e] * sigma) + mu)
 
-    # 3. fallback
     final_results = {k: np.array(v) for k, v in results.items()}
     
-    # NaN from failed SARIMA -> SNaive
+    # failed SARIMA -> SNaive
     if "sarima" in final_results:
         sarima_nans = np.isnan(final_results["sarima"])
         num_failures = np.sum(sarima_nans)
@@ -293,7 +254,7 @@ def run_evaluation(full_data, test_idx, xgb, tgt, sarima, mask, scaler, cfg, dev
     return final_results, starts, infer_times
 
 def print_metrics(res, scale_mae, scale_mse):
-    """calc RMSE, MAE, MAPE, MASE, MSSE."""
+    """RMSE, MAE, MAPE, MASE, MSSE"""
     truth = res["true"].flatten()
 
     LOGGER.info("=== FINAL BENCHMARK RESULTS ===")
@@ -305,20 +266,20 @@ def print_metrics(res, scale_mae, scale_mse):
     
     for model_name in ["snaive", "xgb", "sarima", "tgt"]:
         if model_name not in res:
-            continue  # Skip if model was not evaluated
+            continue
         if len(res[model_name]) == 0:
             continue
         pred = res[model_name].flatten()
         
         rmse = np.sqrt(mean_squared_error(truth, pred))
         mae = mean_absolute_error(truth, pred)
-        mask = np.abs(truth) > 0.05  #! MAPE calc only for true vals != 0
+        mask = np.abs(truth) > 0.05  # MAPE only where truth != 0
         if mask.sum() > 0: 
             mape = np.mean(np.abs((truth[mask] - pred[mask]) / truth[mask])) * 100.0
         else:
             mape = float('nan')
         
-        # scaled: metric / training naive error
+        # scaled by the naive training error
         mase = mae / scale_mae
         msse = (rmse**2) / scale_mse
         

@@ -1,29 +1,11 @@
-"""Rebalanced optimality gap from the ex-post AC-PF (expost_pf.py) -> tidy CSV (combined schema).
+"""Rebalanced optimality gap from the ex-post AC-PF (expost_pf.py) -> tidy CSV.
 
-Raw gap (C(P_hat) - C(P*)) / C(P*) is biased by the energy VOLUME the forecast misses: under-supply looks
-cheap, over-supply expensive. The ex-post AC-PF closes the imbalance on the true load (distributed slack prop. to Pmax,
-losses included); its PF-solved dispatch P_tilde is the rebalanced dispatch, re-costed:
-- rebalanced gap gamma_reb = (C(P_tilde) - C(P*)) / C(P*);  rebalancing cost R = (C(P_tilde) - C(P_hat)) / C(P*)
-- gaps (raw + rebalanced) reported as mean |.| and signed mean (< 0 = cheaper than optimum);
-  R split into under-supply (R > 0) and over-supply (R < 0) contributions to its mean
-- no-refund gap gamma_noref = (max(C(P_tilde), C(P_hat)) - C(P*)) / C(P*): ramp-down earns nothing back (pay the committed
-  dispatch on over-supply); per-sample max == per-unit max since distributed slack moves all units one way
-- gamma_reb, R over converged samples, incl. insufficient headroom (remainder on the REF unit beyond its limit, priced on
-  its cost curve = lower bound)
-- Q3: thermal overload share over converged; insufficient headroom (remainder > TOL_P on the slack) and
-  diverged (no solution = infeasible; n + % of the samples with a PF) / no_dispatch counted per arm, case, horizon
-- Q3 per constraint group (thermal, voltage, Qg), over converged samples, element sets as in expost_pf
-  (in-service lines, PQ buses (all buses with --q-limits), non-REF gen buses): share of samples / of elements with a violation, worst violation
-  per violating sample (mean), violation per violating element (mean; needs the *_sum columns)
-  - lost voltage control (--q-limits outputs): share of samples / of voltage-controlling buses with |V| off its
-    setpoint (units at their Q limit) = the Qg shortfall once Q limits are enforced
-  - thermal magnitudes in % of the rating above 100 %
-  - per violating element, ML seeds pooled (needs h<H>/elements/): median, P99, max (>= MIN_EL elements)
-    and the exceedance curve (share of violating elements above a violation) -> --ccdf-out
+- raw gap (C(P_hat) - C(P*)) / C(P*) is biased by the missed volume, the PF-solved dispatch P_tilde closes it
+- rebalanced gap (C(P_tilde) - C(P*)) / C(P*), rebalancing cost R = (C(P_tilde) - C(P_hat)) / C(P*),
+  no-refund gap (max(C(P_tilde), C(P_hat)) - C(P*)) / C(P*)
+- violations per group (thermal, voltage, Qg) over converged samples, + diverged / no_dispatch counts
 - dP = sumP_hat - sumP* (MW, < 0 = short)
-- arms: exact -> "ac", dc (DC-OPF dispatch, case-file generator voltage setpoints), surrogate, e2e (seed per file)
-Gate: the raw |gap| recomputed from the ex-post costs must reproduce the logged Mean Optimality Gap
-(exact/dc: combined CSV; ML: the run's metrics CSV).
+Check: raw |gap| from the ex-post costs must match the logged Mean Optimality Gap.
 """
 import argparse
 from pathlib import Path
@@ -46,8 +28,7 @@ LEVELS = np.logspace(0, -4, 81)  # exceedance-curve levels (share of violating e
 
 
 def element_counts(case):
-    """size of the element sets expost_pf checks: in-service lines, PQ buses (vm_all: all buses, --q-limits),
-    non-REF gen buses, voltage-controlling buses (vctl)"""
+    """size of the element sets checked in expost_pf"""
     net = load_net_from_pglib(case)
     gb = np.unique(net.gens[net.idx_gens_in_service, GEN_BUS].astype(int))
     return dict(thermal=len(net.idx_branches_in_service), vm=int((net.buses[:, BUS_TYPE] == PQ).sum()),
@@ -55,8 +36,7 @@ def element_counts(case):
 
 
 def violation_metrics(name, unit, n, worst, total, n_el):
-    """one constraint group over converged samples: n = violating elements per sample, worst = largest violation
-    per sample, total = violation summed over the violating elements (None for older outputs)"""
+    """one constraint group over converged samples: violating elements, worst and summed violation per sample"""
     assert (n <= n_el).all(), f"{name}: more violating elements than the set holds"
     bad = n > 0
     out = {f"{name} (%)": bad.mean() * 100,

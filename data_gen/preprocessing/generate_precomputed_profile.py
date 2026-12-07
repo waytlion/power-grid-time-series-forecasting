@@ -1,13 +1,4 @@
-"""Single-script version of generate_precomputed_profile.ipynb with timing logs.
-
-Generates precomputed load profile CSVs for gridfm-datakit from realistic load
-profiles. The output CSV can be passed to datakit via the `precomputed_profile`
-load generator in the config YAML.
-
-Requirements:
-    pip install matpowercaseframes pandas numpy requests
-    pip install -e <path-to-gridfm-datakit-fork>   # for grid file lookup
-"""
+"""Precomputed load profile CSV for datakit (precomputed_profile load generator), script version of the notebook."""
 
 import numpy as np
 np.Inf = np.inf
@@ -23,17 +14,17 @@ import requests
 from matpowercaseframes import CaseFrames
 
 
-# --- 1. Configuration ---
-CASE_NAME = "case500_goc"  # Options: case14, case30, case57, case118, case300, case500_goc, case2383, case2746wp, etc.
+# config
+CASE_NAME = "case500_goc"
 LOAD_PROFILE_PATH = "/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1a/data_in/df_load_bus_2019-2021.parquet"
-OUTPUT_DIR = Path(__file__).resolve().parent  # Output alongside this script
+OUTPUT_DIR = Path(__file__).resolve().parent
 OUTPUT_FILE = OUTPUT_DIR / f"{CASE_NAME.strip()}_3yr_precomputed_load_profiles.csv"
 RANDOM_SEED = 1
 SCALE = 1
 
 
 def get_ieee_base_loads(case_name: str) -> pd.DataFrame:
-    """returns  P(MW) and Q(MVar) for all buses of the selected case"""
+    """P (MW), Q (MVar) of all buses of the case"""
     t0 = perf_counter()
     normalized_case = case_name.strip()
     if normalized_case.endswith(("_ieee", "_goc", "_api", "_sad")):
@@ -44,7 +35,7 @@ def get_ieee_base_loads(case_name: str) -> pd.DataFrame:
 
     pglib_path = Path(str(resources.files("gridfm_datakit.grids").joinpath(filename)))
 
-    # Download case once if missing, then parse directly with CaseFrames (no Julia dependency).
+    # download once, parse with CaseFrames (no Julia)
     if not pglib_path.is_file():
         url = f"https://raw.githubusercontent.com/power-grid-lib/pglib-opf/master/{filename}"
         response = requests.get(url, timeout=30)
@@ -69,25 +60,23 @@ def get_ieee_base_loads(case_name: str) -> pd.DataFrame:
 def main() -> None:
     total_start = perf_counter()
 
-    # --- 4. Load and Prepare Data ---
     t0 = perf_counter()
     ieee_base = get_ieee_base_loads(CASE_NAME)
-    n_buses = int((ieee_base["P_base"] != 0).sum())  # count of actual load buses
+    n_buses = int((ieee_base["P_base"] != 0).sum())  # load buses
 
-    # Load or generate sample data
     if Path(LOAD_PROFILE_PATH).exists():
         df = pd.read_parquet(LOAD_PROFILE_PATH)
         print(f"Loaded parquet from {LOAD_PROFILE_PATH}")
     else:
-        # Generate synthetic load profile data (1 year * 365 days * 24 hours = 8760 time steps)
+        # synthetic: 1 year hourly
         print(f"Warning: {LOAD_PROFILE_PATH} not found. Generating synthetic load data.")
         np.random.seed(RANDOM_SEED)
-        n_buses_sample = max(100, n_buses)  # Ensure enough profiles for large PGLib cases
-        n_timestamps = 8760  # 1 year of hourly data
+        n_buses_sample = max(100, n_buses)
+        n_timestamps = 8760
         timestamps = pd.date_range("2019-01-01", periods=n_timestamps, freq="h")
         buses = np.arange(1, n_buses_sample + 1)
 
-        # Vectorized synthetic load generation with daily + seasonal pattern and per-bus noise.
+        # daily + seasonal pattern + noise
         t = np.arange(n_timestamps)
         daily = np.sin(2 * np.pi * (t % 24) / 24)
         seasonal = np.sin(2 * np.pi * (t / 24) / 365)
@@ -101,11 +90,10 @@ def main() -> None:
             .rename(columns={"level_0": "timestamp", "level_1": "bus"})
         )
 
-    # Sample N_BUSES
     wide_df = df.pivot(index="timestamp", columns="bus", values="load_corrected").sort_index()
     sampled_df = wide_df.sample(n=n_buses, axis=1, random_state=RANDOM_SEED)
 
-    # Normalize each sampled bus profile by its own max
+    # normalize each profile by its max
     norm_profiles = (sampled_df / sampled_df.max()).values
     n_scenarios = len(norm_profiles)
 
@@ -114,7 +102,6 @@ def main() -> None:
     print(sampled_df.head())
     print(f"[timing] Load and prepare data: {perf_counter() - t0:.3f}s")
 
-    # --- 5. Generate Output ---
     t0 = perf_counter()
     ieee = ieee_base.sort_values("bus_idx")
     n_buses_case = len(ieee)

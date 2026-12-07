@@ -16,6 +16,6 @@ All code in this repo is mine: It contains data generation, load forecasters, 2-
 - scripts/: cluster jobs (SLURM) for each pipeline step
 
 ## RUN ORDER
-Step by step in readme.txt.
-! readme.txt and the files in scripts/ use <phase> names from development:
+Step by step in run_order_readme.txt.
+! run_order_readme.txt and the files in scripts/ use <phase> names from development:
     - 1a = data generation, 1b = forecasting, 1c = 2-step OPF + evaluation

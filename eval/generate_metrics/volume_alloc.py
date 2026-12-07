@@ -1,13 +1,8 @@
-"""Pg volume / allocation split (MW) + loss shift for all arms -> tidy CSV (table 8 allocation column).
-- per forecast timestep, e = P_hat - P* per generator: volume |sume|, allocation sum|e| - |sume| (split of Q1 step 5, before
-  rebalancing)
-- after rebalancing (converged): same split on e = P_tilde - P*, P_tilde per unit rebuilt analytically from the stored sumP_tilde
-  (rebalance()); volume = |loss shift|, allocation = own allocation + network-blind rebalancing shift
-  (alloc_post_mw; alloc_conv_mw = pre-rebalancing allocation on the same converged samples)
-- loss shift = sumP_tilde - sumP* (ex-post PF, converged) = actual - optimal losses (same load)
-- inputs via expost_pf loaders (same alignment); gate: mean volume == ex-post mean |sumP_hat - sumP*|
-Usage (from Thesis_Repo root, inside a barnard job, ~40 min on 4 CPUs):
-    python eval/generate_metrics/volume_alloc.py
+"""Pg volume / allocation split (MW) and loss shift for all arms -> tidy CSV.
+- e = P_hat - P* per unit: volume |sum e|, allocation sum|e| - |sum e|
+- same after rebalancing with e = P_tilde - P* (P_tilde rebuilt from the stored sum)
+- loss shift = sumP_tilde - sumP*
+Usage (repo root): python eval/generate_metrics/volume_alloc.py
 """
 import argparse
 from pathlib import Path
@@ -49,10 +44,7 @@ def predict(arm, case, H, fc, seed):
 
 
 def rebalance(pg, total, pmin, pmax):
-    """analytic P_tilde of the ex-post PF: sumP_tilde - sumP_hat spread prop. to Pmax (OLF distributed slack, useActiveLimits)
-    - units clamped at Pmin / Pmax drop out, the remainder is re-spread over the rest
-    - units with P_hat outside their limits keep P_hat (same noise clip as expost_pf._solve)
-    - pg [n, gen], total = sumP_tilde [n]"""
+    """P_tilde: sumP_tilde - sumP_hat spread prop. to Pmax, units at a limit drop out (as in OLF)"""
     lim = np.clip(pg, pmin, pmax)
     out = np.abs(pg - lim) > TOL_P
     p = np.where(out, pg, lim)

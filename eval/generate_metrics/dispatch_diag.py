@@ -45,7 +45,7 @@ SEP = 1000  # flat sample key = origin * SEP + step (H < SEP)
 SURFACE, INK, MUTED, BLUE, ORANGE = "#fcfcfb", "#0b0b0b", "#52514e", "#2a78d6", "#eb6834"
 
 
-# ---------------------------------------------------------------- data
+# data
 
 def truth(case):
     """GT OPF labels, all hours: Pd, D, Pg, unit limits + cost type, binding lines, bus hop distances"""
@@ -115,7 +115,7 @@ def logged(case, H, arm, run=None):
     return tuple(float(m[f"{pre}{k}"]) for k in ("Generator Pg MAE", "Generator Pg RMSE", "Mean Optimality Gap"))
 
 
-# ---------------------------------------------------------------- step 1
+# step 1
 
 def unit_state(pg, pmin, pmax):
     """0 free, 1 at Pmin, 2 at Pmax (within TOL_P)"""
@@ -168,7 +168,7 @@ def step1(gt, units, H, arm, pg, target, dpd, gate):
     return groups, split, samples
 
 
-# ---------------------------------------------------------------- step 2
+# step 2
 
 def loo_fit(x, Y, half):
     """leave-one-out local-linear fit of each column of Y on x over `half` ranks of x on each side"""
@@ -258,7 +258,7 @@ def plot_units(gt, units, cong, path, case):
     plt.close(fig)
 
 
-# ---------------------------------------------------------------- step 3
+# step 3
 
 def corr_stats(X):
     """X [S, n] -> mean off-diagonal correlation, PC1 / PC1-3 variance share, correlation matrix"""
@@ -306,7 +306,7 @@ def step3(gt, H, fc, true, pred, key, load):
     return row, hop, C
 
 
-# ---------------------------------------------------------------- step 4
+# step 4
 
 def between_share(x, groups):
     """share of Var(x) explained by its group means"""
@@ -343,7 +343,7 @@ def step4(gt, H, fc, D_hat, k, target, pg_ac, n_q=41):
     return row
 
 
-# ---------------------------------------------------------------- main
+# main
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
