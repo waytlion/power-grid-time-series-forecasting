@@ -99,6 +99,18 @@ def parse_args() -> argparse.Namespace:
         help="JSON of tuned XGB params -> skip Optuna (fixed-param ablations). Tuned params are always written to "
              "<output-path stem>.xgb_params.json.",
     )
+    parser.add_argument(
+        "--xgb-total-target",
+        action="store_true",
+        help="Joint total forecast: virtual bus N (Pd channel := D channel) as extra XGB row per timestep; "
+             "its forecast (total demand [MW]) -> <output-path stem>.total.parquet. Needs --xgb_total_load_lags.",
+    )
+    parser.add_argument(
+        "--total-series",
+        action="store_true",
+        help="Forecast total demand only: load matrix -> its row sum (one 'bus'); output bus_id 0 = total [MW].",
+    )
+    parser.add_argument("--save-model", action="store_true", help="Save XGB booster to <output-path stem>.xgb_model.ubj")
     parser.add_argument("--skip-sarima", action="store_true", help="Skip SARIMA training and evaluation")
     parser.add_argument(
         "--no-time-feats",
@@ -159,7 +171,11 @@ def run_xgb_hyperparam_opt(X_train, Y_train, X_val, Y_val, xgb_device, seed, n_j
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
     args = parse_args()
-    
+    if args.xgb_total_target and (not args.xgb_total_load_lags or args.xgb_input_all_opf_var):
+        raise ValueError("--xgb-total-target needs --xgb_total_load_lags and no --xgb_input_all_opf_var")
+    if args.total_series and (args.xgb_total_load_lags or args.xgb_input_all_opf_var):
+        raise ValueError("--total-series is a single series: no extra lag channels")
+
     train_times = {"xgb": 0.0, "tgt": 0.0, "sarima": 0.0}
 
     config = CONFIG.copy()
@@ -213,6 +229,8 @@ def main() -> None:
     flows_pivot = branch_df.pivot(index="load_scenario_idx", columns="idx", values="pf").fillna(0)
 
     loads_matrix = loads_pivot.values.astype(np.float32)
+    if args.total_series:
+        loads_matrix = loads_matrix.sum(axis=1, keepdims=True)  # one 'bus' = total demand
     flows_matrix = flows_pivot.values.astype(np.float32)
     LOGGER.info("Matrix shapes: loads=%s, flows=%s", loads_matrix.shape, flows_matrix.shape)
 
@@ -270,6 +288,12 @@ def main() -> None:
         k = config["n_state"]
         scaled_tensor = np.concatenate([scaled_tensor[:, :, :k], d_ch, scaled_tensor[:, :, k:]], axis=2)
         LOGGER.info("Total-load lag channel added at index %s: shape=%s", k, scaled_tensor.shape)
+    if args.xgb_total_target:
+        # virtual bus n: Pd channel := D channel (lags + target), time feats of bus 0
+        v = scaled_tensor[:, :1].copy()
+        v[:, :, 0] = v[:, :, config["n_state"]]
+        scaled_tensor = np.concatenate([scaled_tensor, v], axis=1)
+        LOGGER.info("Virtual total-demand bus added at index %s: shape=%s", n, scaled_tensor.shape)
     LOGGER.info("Scaled mean (load)=%.4f", scaled_tensor[:, :, 0].mean())
     if not args.no_time_feats:
         LOGGER.info(
@@ -350,6 +374,10 @@ def main() -> None:
     LOGGER.info("Training XGBoost model with HPO params...")
     xgb_model.fit(X_train_xgb, Y_train_xgb)
     train_times["xgb"] = time.time() - t0_xgb
+    if args.save_model:
+        model_path = Path(args.output_path).with_suffix(".xgb_model.ubj")
+        xgb_model.save_model(model_path)
+        LOGGER.info("XGB model -> %s", model_path)
 
     LOGGER.info("XGBoost training complete")
     del X_train_xgb
@@ -426,7 +454,7 @@ def main() -> None:
     else:
         LOGGER.info("Skipping SARIMA training (--skip-sarima flag set)")
 
-    denom_mae, denom_mse = get_scaling_factors(scaled_tensor, train_idx, scaler, m=24)
+    denom_mae, denom_mse = get_scaling_factors(scaled_tensor[:, :n], train_idx, scaler, m=24)
     LOGGER.info("Scaling baseline (train): MAE=%.4f, MSE=%.4f", denom_mae, denom_mse)
 
     results, starts, infer_times = run_evaluation(
@@ -440,6 +468,11 @@ def main() -> None:
         config,
         device=device,
     )
+    total = None
+    if args.xgb_total_target:
+        # split off virtual bus n: bus-mean Pd [MW] -> total = n * mean
+        total = {m: n * results[m][:, n, :] for m in ("true", "xgb")}
+        results = {m: r[:, :n] for m, r in results.items()}
 
     n_evals, n_buses, n_horizon = results["true"].shape
     scenario_indices = loads_pivot.index.values
@@ -468,13 +501,20 @@ def main() -> None:
     LOGGER.info("Results saved to %s", args.output_path)
     LOGGER.info("Result shape=%s", df_results.shape)
     LOGGER.info("Preview:\n%s", df_results.head().to_string(index=False))
+    if total is not None:
+        total_path = Path(args.output_path).with_suffix(".total.parquet")
+        pd.DataFrame([
+            {"load_scenario_idx": scenario_indices[t], "horizon_step": h,
+             "true": total["true"][i, h], "xgb": total["xgb"][i, h]}
+            for i, t in enumerate(starts) for h in range(n_horizon)
+        ]).to_parquet(total_path, index=False)
+        LOGGER.info("Total-demand forecast -> %s", total_path)
 
     print_metrics(results, denom_mae, denom_mse)
 
     case_name = resolved_data_path.parent.name
     horizon = config["FORECAST_HORIZON"]
-    n_buses = bus_df["bus"].nunique()
-    
+
     train_timesteps = len(train_idx)
     val_timesteps = len(val_idx)
     test_timesteps = len(starts)

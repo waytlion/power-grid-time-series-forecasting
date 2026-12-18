@@ -4,14 +4,17 @@
 My thesis pipeline (100% mine, free to rewrite): OPF ground-truth generation, load forecasters, exact + 2-step
 (AC/DC) arms, cross-arm aggregation, thesis plots/tables. The ML arms live in `~/gridfm-graphkit-dev`.
 Thesis context + global rules: `~/CLAUDE.md`. Results/rationale: `docs/findings.md`.
-Full pipeline, step by step: `readme.txt` (all commands assume CWD = Thesis_Repo root).
+Full pipeline, step by step: `run_order_readme.txt` (all commands assume CWD = Thesis_Repo root).
 
 ## Map
 ```
-phase1_generation/       phase 1a: realistic load profiles → datakit AC-OPF ground truth (configs/phase1_config.yaml)
-phase1_baseline/         phase 1b: forecasters. run_benchmark_temporal.py (XGB + Optuna, SARIMA, SNaive, TinyTGT);
-                         src/{data_processing,evaluation,models,splitting}.py; experiments/ = ablation drivers + CSVs
-exp1/generate_metrics/
+data_gen/                phase 1a: realistic load profiles → datakit AC-OPF ground truth (configs/phase1_config.yaml)
+forecasting/             phase 1b: forecasters. run_benchmark_temporal.py (XGB + Optuna, SARIMA, SNaive, TinyTGT);
+                         src/{data_processing,evaluation,models,splitting}.py; experiments/ = local ablation drivers (untracked)
+                         xgb_importance.py: split/gain shares per feature group of a --save-model booster
+                         exp 2 (rescaled 2-step): --xgb-total-target (joint) / --total-series (separate) →
+                         scripts/rescale_forecasts.py; runs: scripts/exp2_rescale_submit.sh forecast|opf
+eval/generate_metrics/
   compare.py             exact + 2-step arms → results/<run>/<forecaster>/<case>_metrics.csv (AC + DC in one CSV, 'AC '/'DC ' prefix)
   aggregate_results.py   all arms from their native locations (compare.py tree + mlruns eval CSVs) → one tidy long CSV
   metrics.py, loaders.py, config.py   shared metric helpers / datakit loaders / paths
@@ -23,8 +26,8 @@ exp1/generate_metrics/
                          per-element median/P99/max + violation_ccdf.csv (exceedance curves) from elements/
   dispatch_diag.py       diagnostics: Pg error by unit class (2-step vs E2E), Pg vs total demand, cross-bus Pd error corr
   volume_alloc.py        Pg volume / allocation split (MW, all arms + seeds, barnard ~40 min) → results/combined/volume_alloc.csv (table 8)
-exp1/ml_surrogate/build_eval_set.py   forecast profiles → graphkit HeteroData eval sets (only Pd_forecast + Qd_derived in bus.x)
-exp1/thesis_plots/       ALL thesis figures/tables (make_latex_tables.py, plot_*.py, run_residual_pipeline_h1.py,
+eval/ml_surrogate/build_eval_set.py   forecast profiles → graphkit HeteroData eval sets (only Pd_forecast + Qd_derived in bus.x)
+eval/thesis_plots/       ALL thesis figures/tables (make_latex_tables.py, plot_*.py, run_residual_pipeline_h1.py,
                          extract_residuals_2step.py) → thesis_plots/figures/; tables_to_svg.py (local, needs
                          latex + dvisvgm) → figures/tables/*.svg + flags tables wider than the thesis text width;
                          make_nophys_table.py: physics-loss ablation (table13 rows; in: results/_ablation_nophys/);
@@ -34,7 +37,7 @@ exp1/thesis_plots/       ALL thesis figures/tables (make_latex_tables.py, plot_*
                          (corrected_gap.py --seeds <s>; redo after new seeds)
                          tables → MA-tex: copy only results/combined/<table>_rows.tex; MA-tex/tables/results/<table>.tex
                          is a hand-edited wrapper (caption, label, header) that \inputs the rows → edit captions there
-exp1/results/            compare.py output; _archiv/ = superseded runs; _e2e_pd/, _dispatch_diag/ = control arm +
+eval/results/            compare.py output; _archiv/ = superseded runs; _e2e_pd/, _dispatch_diag/ = control arm +
                          copies of <data>/.../dispatch_diag_final step1 outputs (slide plots; '_' -> not aggregated)
 scripts/                 sbatch + helpers: phase1a_*, phase1b.sbatch, phase1c*.sbatch, phase1c_transform_forecasts.py,
                          phase1c_surrogate_eval.sbatch, surrogate_smoke.sbatch, state_dump_eval.sbatch, expost_pf.sbatch,
@@ -53,11 +56,11 @@ CASE=case14_ieee SEEDS="0 1 2" sbatch scripts/phase1c_surrogate_eval.sbatch   # 
 sbatch scripts/surrogate_smoke.sbatch                    # smoke: surrogate, seed 0, h=1, true forecaster
 sbatch tests/phase1b_1c/phase1b_1c_test.sbatch           # regression: case14, 10% data, vs tests/phase1b_1c/golden/
 python tests/scripts/phase1c_preflight.py                # before phase1c eval runs
-python exp1/generate_metrics/aggregate_results.py --results-root exp1/results \
+python eval/generate_metrics/aggregate_results.py --results-root eval/results \
     --mlruns-dir <data>/mlruns/764191360493391788 <data>/mlruns/108250444742230565 \
-    --timing-csv phase1_baseline/output/2019-2021/timing_benchmark.csv \
-    --xgb-tot-timing phase1_baseline/output/2019-2021/xgb_totlag/A2/timing_*_h*.csv \
-    --datakit-out-dir <data>/2019-2021/phase_1c/data_out --out exp1/results/combined/case118_combined.csv
+    --timing-csv forecasting/output/2019-2021/timing_benchmark.csv \
+    --xgb-tot-timing forecasting/output/2019-2021/xgb_totlag/A2/timing_*_h*.csv \
+    --datakit-out-dir <data>/2019-2021/phase_1c/data_out --out eval/results/combined/case118_combined.csv
                                                          # tidy cross-arm CSV (mean/std/count over seeds); then make_latex_tables
 sbatch scripts/backup_pack.sh core                       # backup tar after every final run (from login1.barnard)
 ```
@@ -73,7 +76,7 @@ sbatch scripts/backup_pack.sh core                       # backup tar after ever
   precomputed profiles → `<data>/temp_precomputed_profiles/` (phase1c*, surrogate_smoke).
 - **aggregate_results identity = paths + run names only** (no MLflow tags):
   - exact/2-step: `<results-root>/<run>/<forecaster>/<case>_metrics.csv`; ONE run generation per
-    (case, horizon, forecaster). Archive superseded dirs under `exp1/results/_archiv/` (any `_`-prefixed dir is skipped).
+    (case, horizon, forecaster). Archive superseded dirs under `eval/results/_archiv/` (any `_`-prefixed dir is skipped).
   - ML arms: E2E `base_e2e_<case>_h<H>_s<S>`, surrogate `surrogate_<case>_<fc>_h<H>_s<S>` (`_ml_identity`, anchored
     both ends); other names are skipped. Only canonical CSVs (marker metric "Mean Optimality Gap") are ingested.
   - Output: one tidy row per (case, horizon, optimizer, forecaster, metric), aggregated over seed only.
