@@ -1,0 +1,90 @@
+Metric,Value,Unit
+Mean Ground Truth Cost,48266.4406745651,EUR
+AC Mean Optimality Gap,0.9826568038959405,%
+AC Residual P (MAE),0.1851154450701292,MW
+AC Residual Q (MAE),0.06272902031631404,MVAr
+MAE Pd,0.1851036389135295,MW
+RMSE Pd,0.3658286749409796,MW
+MAE Qd,0.06261389029090021,MVAr
+RMSE Qd,0.12579208989219473,MVAr
+AC Vm MAE,0.0001608617649815263,p.u.
+AC Vm RMSE,0.00028389346811929513,p.u.
+AC Va MAE,0.07225926296891633,deg
+AC Va RMSE,0.1387511538887048,deg
+AC Pg bus MAE,0.16281219649127654,MW
+AC Pg bus RMSE,1.2725177328435209,MW
+AC Qg MAE,0.10035440800809341,MVAr
+AC Qg RMSE,0.3152793077301645,MVAr
+AC Generator Pg MAE,0.3557747997401969,MW
+AC Generator Pg RMSE,1.8810830355948285,MW
+AC Median Optimality Gap,0.7722070162872094,%
+AC Max Optimality Gap,8.87100714703394,%
+AC Branch pf RMSE,0.991417011521943,MW
+AC Branch pt RMSE,0.9956916588679797,MW
+AC vm viol. count,0.0,count
+AC vm viol. mean,6.548814372448493e-14,p.u.
+AC vm viol. max,4.7320005691631195e-09,p.u.
+AC vm viol. rate,0.0,frac
+AC vm scenario viol. rate,0.0,frac
+AC pg viol. count,0.0,count
+AC pg viol. mean,8.423903592939294e-08,MW
+AC pg viol. max,5.729821964450821e-06,MW
+AC pg viol. rate,0.0,frac
+AC pg scenario viol. rate,0.0,frac
+AC qg viol. count,0.0,count
+AC qg viol. mean,0.0,MVAr
+AC qg viol. max,0.0,MVAr
+AC qg viol. rate,0.0,frac
+AC qg scenario viol. rate,0.0,frac
+AC thermal viol. count,0.0,count
+AC thermal viol. mean,2.286988738115743e-09,MVA
+AC thermal viol. max,1.2934149538068596e-06,MVA
+AC thermal viol. rate,0.0,frac
+AC thermal scenario viol. rate,0.0,frac
+AC angle viol. count,0.0,count
+AC angle viol. mean,0.0,deg
+AC angle viol. max,0.0,deg
+AC angle viol. rate,0.0,frac
+AC angle scenario viol. rate,0.0,frac
+AC fully feasible scenario viol. rate,0.0,frac
+DC Mean Optimality Gap,3.7050037102938402,%
+DC Residual P (MAE),1.6111734363671475,MW
+DC Residual Q (MAE),29.067592041702138,MVAr
+DC Vm Deviation MAE (1.0 vs AC),0.04041869049738008,p.u.
+DC Vm Deviation RMSE (1.0 vs AC),0.04207433811285406,p.u.
+DC Va MAE,5.617308024966609,deg
+DC Va RMSE,7.410195782062248,deg
+DC Pg bus MAE,4.943728687178959,MW
+DC Pg bus RMSE,30.8982470114972,MW
+DC Generator Pg MAE,10.80296268679847,MW
+DC Generator Pg RMSE,45.67493778893622,MW
+DC Median Optimality Gap,3.698267224864744,%
+DC Max Optimality Gap,10.917306415800025,%
+DC Branch pf RMSE,27.845967549375644,MW
+DC Branch pt RMSE,27.79766754184229,MW
+DC vm viol. count,0.0,count
+DC vm viol. mean,0.0,p.u.
+DC vm viol. max,0.0,p.u.
+DC vm viol. rate,0.0,frac
+DC vm scenario viol. rate,0.0,frac
+DC pg viol. count,0.0,count
+DC pg viol. mean,1.0272139103062812e-07,MW
+DC pg viol. max,5.849667445545492e-06,MW
+DC pg viol. rate,0.0,frac
+DC pg scenario viol. rate,0.0,frac
+DC thermal viol. count,0.0,count
+DC thermal viol. mean,6.019115076008909e-09,MVA
+DC thermal viol. max,1.1886037327712984e-06,MVA
+DC thermal viol. rate,0.0,frac
+DC thermal scenario viol. rate,0.0,frac
+DC angle viol. count,0.0,count
+DC angle viol. mean,0.0,deg
+DC angle viol. max,0.0,deg
+DC angle viol. rate,0.0,frac
+DC angle scenario viol. rate,0.0,frac
+DC fully feasible scenario viol. rate,0.0,frac
+AC Solver total time (s),399.36903285980225,s
+AC Solver time per scenario (s),0.10131127165393258,s/scenario
+DC Solver total time (s),50.7649302482605,s
+DC Solver time per scenario (s),0.012877963025941273,s/scenario
+Solver n_scenarios,3942.0,count
