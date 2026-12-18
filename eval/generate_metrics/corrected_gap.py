@@ -19,7 +19,7 @@ from gridfm_datakit.utils.idx_gen import GEN_BUS
 from expost_pf import vctl_buses
 
 KEY = ["case", "horizon", "optimizer", "forecaster"]
-OPT = {"exact": "ac", "dc": "dc", "surrogate": "surrogate", "e2e": "e2e"}
+OPT = {"exact": "ac", "dc": "dc", "surrogate": "surrogate", "e2e": "e2e", "xgb_direct": "xgb_direct"}
 EXPOST = Path("/data/horse/ws/tibo990i-thesis_data/2019-2021/phase_1c/expost_pf")
 GROUPS = {"thermal": ("Thermal Overload", "% of rating", 100), "vm": ("Vm Violation", "p.u.", 1),
           "qg": ("Qg Violation", "MVAr", 1)}  # element group -> (metric name, unit, scale of the stored violation)
@@ -123,6 +123,8 @@ def main():
             key = (case, int(d.horizon.iloc[0]), OPT[arm], fc)
             if arm in ("exact", "dc"):
                 ref = logged.get(key)
+            elif arm == "xgb_direct":  # exp 1: no logged gap, gate skipped
+                ref = np.nan
             else:
                 m = pd.read_csv(Path(d.run.iloc[0]) / "artifacts" / "test" / f"{case}_metrics.csv")
                 ref = float(m.loc[m["Metric"] == "Mean Optimality Gap", "Value"].iloc[0])
@@ -130,7 +132,7 @@ def main():
                 continue
             q_lim = "q_limits" in d and d.q_limits.iloc[0]  # voltage checked at all buses
             met = gap_metrics(d, {**n_el, "vm": n_el["vm_all"]} if q_lim else n_el)
-            if abs(met["Optimality Gap (recomputed)"] - ref) > 1e-3:
+            if not np.isnan(ref) and abs(met["Optimality Gap (recomputed)"] - ref) > 1e-3:
                 raise ValueError(f"{p}: recomputed gap {met['Optimality Gap (recomputed)']:.4f} != logged {ref:.4f}")
             out += [dict(zip(KEY, key), metric=k, mean=v) for k, v in met.items()]
             if (el := p.parent / "elements" / p.name).exists():

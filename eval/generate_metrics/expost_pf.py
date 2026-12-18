@@ -13,7 +13,8 @@ Per test sample and arm:
 
 Notes:
     - arms: exact (AC-OPF on forecast load), dc (DC-OPF dispatch, case-file voltage setpoints), surrogate / e2e
-      (graphkit state dumps), label (OPF labels; sanity check: zero violations, P_tilde = P*)
+      (graphkit state dumps), label (OPF labels; sanity check: zero violations, P_tilde = P*),
+      xgb_direct (exp 1: XGB forecasts Pg + Vm directly, load_direct)
     - samples aligned on the target hour (load_scenario_idx), not on row order (ML test order is shuffled)
     - Qg checked per bus (PF fixes only the bus total)
     - insufficient headroom: remainder stays on the REF unit beyond its limit, flagged as P-limit violation
@@ -53,6 +54,7 @@ PHASE1C = DATA / "2019-2021/phase_1c"
 MLRUNS = DATA / "mlruns"
 FORECASTS = Path(__file__).resolve().parents[2] / "forecasting/output/2019-2021"
 OUT = PHASE1C / "expost_pf"
+DIRECT = DATA / "exp1_direct/forecasters"
 
 TOL_GEN = 0.1   # MVAr (= 1e-3 p.u. at baseMVA 100)
 TOL_P = 0.01    # MW: P-limit checks = slack distribution stop (slackBusPMaxMismatch)
@@ -145,6 +147,31 @@ def load_exact(case, H, fc, dc=False):
     if fc == "true":  # forecast == truth -> alignment check against phase1a
         pred["pd_true"] = pd_fc
     return pred
+
+
+def load_direct(case, H, d=DIRECT):
+    """exp 1 XGB direct dispatch: <d>/<case>_horizon<H>_{pg,vm}.parquet (bus_id = gen position / bus)
+    - Pg clipped to [Pmin, Pmax] (E2E bounds Pg by a sigmoid)
+    - stored truth checked against the phase1a labels (gen / bus order + target hours)"""
+    dense = {}
+    for v in ("pg", "vm"):
+        f = pd.read_parquet(d / f"{case}_horizon{H}_{v}.parquet",
+                            columns=["load_scenario_idx", "horizon_step", "bus_id", "true", "xgb"])
+        f["key"] = f.load_scenario_idx.astype(np.int64) * H + f.horizon_step  # (origin, step)
+        dense[v] = _dense(f, "key", "bus_id", "true", "xgb")
+    key = dense["pg"][0]
+    assert np.array_equal(key, dense["vm"][0]), "pg / vm sample sets differ"
+    target, k = key // H + key % H, key % H
+    hours, gt = load_truth(case, target)
+    i = np.searchsorted(hours, target)
+    assert np.array_equal(hours[i], target), "target hours missing in phase1a labels"
+    for v, (_, (true, _)) in dense.items():
+        err = np.abs(true - gt[v][i]).max()
+        assert err < 1e-3, f"{v}: stored truth != phase1a labels (max {err:.3g}): misaligned"
+    net = load_net_from_pglib(case)
+    on = net.idx_gens_in_service
+    pg = np.clip(dense["pg"][1][1], net.gens[on, PMIN], net.gens[on, PMAX])
+    return dict(target=target, k=k, pg=pg, vm=dense["vm"][1][1])
 
 
 RUN_EXPERIMENTS = ("state-dump", "final_thesis_runs", "final_e2e_qgmse", "2-step-surrogate-eval")  # thesis models only; ablation exps reuse run names
@@ -346,6 +373,7 @@ def main():
     p.add_argument("--experiments", nargs="+", default=list(RUN_EXPERIMENTS),
                    help="MLflow experiments searched for ML runs (ablations: own exp + own --out-dir)")
     p.add_argument("--e2e-prefix", default="base_e2e", help="E2E run-name prefix, e.g. ablation_nophys_e2e")
+    p.add_argument("--direct-dir", type=Path, default=DIRECT, help="exp 1 xgb_direct forecasts")
     a = p.parse_args()
 
     # (arm, horizon, forecaster, seed) configs; label = phase1a labels on the 2-step h1 test hours
@@ -354,10 +382,12 @@ def main():
         configs += [(arm, H, fc, None) for arm in ("exact", "dc") for fc in a.forecasters if arm in a.arms]
         configs += [("surrogate", H, fc, s) for fc in a.forecasters for s in a.seeds if "surrogate" in a.arms]
         configs += [("e2e", H, None, s) for s in a.seeds if "e2e" in a.arms]
+        configs += [("xgb_direct", H, None, None)] if "xgb_direct" in a.arms else []
 
     cfg = a.out_dir / a.case / f"run_config_{os.environ.get('SLURM_JOB_ID', 'local')}.json"
     cfg.parent.mkdir(parents=True, exist_ok=True)
-    cfg.write_text(json.dumps(dict(args={**vars(a), "out_dir": str(a.out_dir)}, pypowsybl=pp.__version__,
+    cfg.write_text(json.dumps(dict(args={**vars(a), "out_dir": str(a.out_dir), "direct_dir": str(a.direct_dir)},
+                                   pypowsybl=pp.__version__,
                                    load_flow=repr(lf_params(a.q_limits)), olf_provider_defaults=OLF_DEFAULTS.to_dict(),
                                    tol_gen=TOL_GEN, tol_p=TOL_P, tol_rel=TOL_REL), indent=1))
 
@@ -375,6 +405,8 @@ def main():
                     pred = dict(target=hours, k=np.zeros_like(hours), pg=gt["pg"], vm=gt["vm"])
                 elif arm in ("exact", "dc"):
                     pred = load_exact(a.case, H, fc, dc=arm == "dc")
+                elif arm == "xgb_direct":
+                    pred = load_direct(a.case, H, a.direct_dir)
                 else:
                     # E2E: case500 retrain uses the full case name (base_e2e_case500_goc_h*), older runs the short one
                     names = ([f"surrogate_{a.case}_{fc}_h{H}_s{seed}"] if arm == "surrogate" else

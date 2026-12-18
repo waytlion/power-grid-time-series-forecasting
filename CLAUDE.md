@@ -14,6 +14,8 @@ forecasting/             phase 1b: forecasters. run_benchmark_temporal.py (XGB +
                          xgb_importance.py: split/gain shares per feature group of a --save-model booster
                          exp 2 (rescaled 2-step): --xgb-total-target (joint) / --total-series (separate) →
                          scripts/rescale_forecasts.py; runs: scripts/exp2_rescale_submit.sh forecast|opf
+                         exp 1 (direct dispatch): --target Pg|Vm → eval arm xgb_direct (expost_pf.load_direct;
+                         corrected_gap / volume_alloc); runs: scripts/exp1_direct_submit.sh forecast|evaluate
 eval/generate_metrics/
   compare.py             exact + 2-step arms → results/<run>/<forecaster>/<case>_metrics.csv (AC + DC in one CSV, 'AC '/'DC ' prefix)
   aggregate_results.py   all arms from their native locations (compare.py tree + mlruns eval CSVs) → one tidy long CSV

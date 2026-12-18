@@ -110,6 +110,13 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Forecast total demand only: load matrix -> its row sum (one 'bus'); output bus_id 0 = total [MW].",
     )
+    parser.add_argument(
+        "--target",
+        choices=["Pd", "Pg", "Vm"],
+        default="Pd",
+        help="Forecast target (exp 1, direct dispatch). Pg: in-service gens, output bus_id = position in sorted gen "
+             "idx; Vm: all buses. Lags = own target (+ --xgb_total_load_lags, still from Pd).",
+    )
     parser.add_argument("--save-model", action="store_true", help="Save XGB booster to <output-path stem>.xgb_model.ubj")
     parser.add_argument("--skip-sarima", action="store_true", help="Skip SARIMA training and evaluation")
     parser.add_argument(
@@ -175,6 +182,8 @@ def main() -> None:
         raise ValueError("--xgb-total-target needs --xgb_total_load_lags and no --xgb_input_all_opf_var")
     if args.total_series and (args.xgb_total_load_lags or args.xgb_input_all_opf_var):
         raise ValueError("--total-series is a single series: no extra lag channels")
+    if args.target != "Pd" and (args.xgb_input_all_opf_var or args.xgb_total_target or args.total_series):
+        raise ValueError("--target Pg/Vm: own-target lags (+ --xgb_total_load_lags) only")
 
     train_times = {"xgb": 0.0, "tgt": 0.0, "sarima": 0.0}
 
@@ -225,9 +234,18 @@ def main() -> None:
     XGB_FULLSTATE_COLS = ["Qd", "Qg", "Vm", "Va"] if args.xgb_input_all_opf_var else []
     config["n_state"] = len(XGB_FULLSTATE_COLS) + int(args.xgb_total_load_lags)
 
-    loads_pivot = bus_df.pivot(index="load_scenario_idx", columns="bus", values="Pd").fillna(0)
+    pd_pivot = bus_df.pivot(index="load_scenario_idx", columns="bus", values="Pd").fillna(0)
     flows_pivot = branch_df.pivot(index="load_scenario_idx", columns="idx", values="pf").fillna(0)
+    if args.target == "Pg":
+        gen_df = pd.read_parquet(data_path / "gen_data.parquet", columns=["load_scenario_idx", "idx", "p_mw", "in_service"])
+        loads_pivot = gen_df[gen_df.in_service == 1].pivot(index="load_scenario_idx", columns="idx", values="p_mw")
+    elif args.target == "Vm":
+        loads_pivot = bus_df.pivot(index="load_scenario_idx", columns="bus", values="Vm")
+    else:
+        loads_pivot = pd_pivot
+    assert loads_pivot.index.equals(pd_pivot.index) and not loads_pivot.isna().any().any(), "incomplete target grid"
 
+    pd_matrix = pd_pivot.values.astype(np.float32)  # source of the total-load lags
     loads_matrix = loads_pivot.values.astype(np.float32)
     if args.total_series:
         loads_matrix = loads_matrix.sum(axis=1, keepdims=True)  # one 'bus' = total demand
@@ -246,6 +264,7 @@ def main() -> None:
     if config["USE_SUBSET"]:
         subset_size = int(len(loads_matrix) * config["SUBSET_PERCENT"])
         loads_matrix = loads_matrix[:subset_size]
+        pd_matrix = pd_matrix[:subset_size]
         flows_matrix = flows_matrix[:subset_size]
         if state_matrix is not None:
             state_matrix = state_matrix[:subset_size]
@@ -283,8 +302,10 @@ def main() -> None:
 
     scaled_tensor, scaler = scale_data_selectively(X, train_idx)
     if args.xgb_total_load_lags:
-        # scaled bus-mean Pd (total load), added as last lag channel
-        d_ch = np.broadcast_to(scaled_tensor[:, :, :1].mean(axis=1, keepdims=True), (T, n, 1))
+        # scaled bus-mean Pd (total load), added as last lag channel; target Pg/Vm -> own Pd scaler
+        pd_scaled = (scaled_tensor[:, :, :1] if args.target == "Pd"
+                     else scale_data_selectively(pd_matrix[:, :, np.newaxis], train_idx)[0])
+        d_ch = np.broadcast_to(pd_scaled.mean(axis=1, keepdims=True), (T, scaled_tensor.shape[1], 1))
         k = config["n_state"]
         scaled_tensor = np.concatenate([scaled_tensor[:, :, :k], d_ch, scaled_tensor[:, :, k:]], axis=2)
         LOGGER.info("Total-load lag channel added at index %s: shape=%s", k, scaled_tensor.shape)
